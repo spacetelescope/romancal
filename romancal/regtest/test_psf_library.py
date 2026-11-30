@@ -56,10 +56,10 @@ def render_psfs_for_filename(input_file):
     ref_data_red = ref_data.copy()
     psf_red = np.array(ref_data.psf)
     if np.array_equal(psf_red[0, 1], psf_red[0, 2]):
-        # The spectral planes of current reference files are intentionally
+        # The spectral planes of some reference files are intentionally
         # identical.  Use the jitter-broadened stamps as the red plane so
         # that we can still test that the spectral type is respected.
-        psf_red[0, 2] = ref_data_convolved.psf[0, 2]
+        psf_red[0, 2] = ref_data_convolved.psf[0, 2].copy()
         ref_data_red.psf = psf_red
     grid_red = psf.get_gridded_psf_model(ref_data_red, 0, 2)
     out = dict()
