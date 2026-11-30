@@ -28,33 +28,34 @@ optical_element  model.meta.instrument.optical_element WFI
 
 Reference File Format
 +++++++++++++++++++++
-PSF reference files are ASDF format, with four data objects.
-The format and content of the file is as follows:
+PSF reference files are ASDF format, with the following data objects:
 
-===================  ============ ======================  =============
-Data                 Object Type  Dimensions              Data type
-===================  ============ ======================  =============
-psf                  NDArray      3 x 3 x 9 x 391 x 391   float32
-extended_psf         NDArray      3641 x 3641             float32
-extended_psf_noipc   NDArray      3641 x 3641             float32
-psf_noipc            NDArray      3 x 3 x 9 x 391 x 391   float32
-===================  ============ ======================  =============
+============  ===========  =============================================  =========
+Data          Object Type  Dimensions                                     Data type
+============  ===========  =============================================  =========
+psf           NDArray      n_focus x n_spectral x n_position x n_y x n_x  float32
+extended_psf  NDArray      n_y x n_x                                      float32
+============  ===========  =============================================  =========
 
-The values in the ``psf`` and ``psf_noipc`` arrays contain a grid of
-images with three focus positions, three spectral types and nine
-positions on the detector. The focus is the number of defocus waves in
-the reference files (0, 1, or 2) and 0 corresponds to in-focus position. The
-spectral type is in order of [A0V, G2V, and M5V], and grid position is
-an index related to the meta.pixel_x and meta.pixel_y values in the
-file metadata. The field of view of the ePSF is 361 oversampled pixels
-(0.11 native arcseconds / pixel oversampled by a factor of 4 yielding
-approximately 10 arcseconds on a side), while the extended PSF is 3641
-pixels (or approximately 100 arcseconds on a side). The detector
-positions where the PSFs are simulated are: x = [4.0, 2047.5, 4091.0,
-4.0, 2047.5, 4091.0, 4.0, 2047.5, 4091.0], y = [4.0, 4.0, 4.0, 2047.5,
-2047.5, 2047.5, 4091.0, 4091.0, 4091.0]. The psf and extended_psf
-arrays have been convolved with an interpixel capacitance (IPC) kernel
-to make them more like empirical PSFs (ePSFs) that will be observed
-on-orbit.
+The ``psf`` array contains PSF images for different focus positions,
+spectral types, and positions on the detector.  The file metadata describes
+each of these axes:
 
-The ASDF file contains four data arrays.
+- ``meta.defocus``: the number of waves of defocus, where 0 is in focus;
+- ``meta.spectral_type``: the spectral types of the sources;
+- ``meta.pixel_x`` and ``meta.pixel_y``: the detector positions of the PSFs.
+
+The images are oversampled relative to the native detector pixels by a factor
+of ``meta.oversample``, and include the effect of interpixel capacitance (IPC)
+so that they describe the PSFs observed in operations.
+
+Files may follow either of two normalization conventions.  In the preferred
+convention, the images have been convolved with the native pixel response and
+sum to approximately ``meta.oversample**2``, so that each sample is the
+fraction of the flux that lands in a native pixel centered there.  Otherwise,
+the images do not include the pixel response and sum to approximately one.
+The pipeline supports both conventions, distinguishing them by their
+normalization.
+
+The optional ``extended_psf`` array contains a single larger, in-focus image
+at the center of the detector, for modeling the wings of bright stars.

@@ -44,8 +44,6 @@ def render_psfs_for_filename(input_file):
     ref_file = step.get_reference_file(img, "epsf")
     ref_data = rdm.open(ref_file)
     grid_nominal = psf.get_gridded_psf_model(ref_data, 0, 1)
-    grid_defocus = psf.get_gridded_psf_model(ref_data, 1, 1)
-    grid_red = psf.get_gridded_psf_model(ref_data, 0, 2)
     ref_data_convolved = ref_data.copy()
     ref_data_convolved.meta.jitter_major = 4
     ref_data_convolved.meta.jitter_minor = 4
@@ -55,12 +53,20 @@ def render_psfs_for_filename(input_file):
     img.meta.guide_star.jitter_position_angle = 0
     ref_data_convolved.psf = psf.add_jitter(ref_data_convolved, img)
     grid_jitter = psf.get_gridded_psf_model(ref_data_convolved, 0, 1)
+    ref_data_red = ref_data.copy()
+    psf_red = np.array(ref_data.psf)
+    if np.array_equal(psf_red[0, 1], psf_red[0, 2]):
+        # The spectral planes of some reference files are intentionally
+        # identical.  Use the jitter-broadened stamps as the red plane so
+        # that we can still test that the spectral type is respected.
+        psf_red[0, 2] = ref_data_convolved.psf[0, 2].copy()
+        ref_data_red.psf = psf_red
+    grid_red = psf.get_gridded_psf_model(ref_data_red, 0, 2)
     out = dict()
     pixcen = 2044
     out["center"] = psf.render_stamp(pixcen, pixcen, grid_nominal, 19)
     out["corner"] = psf.render_stamp(0, 0, grid_nominal, 19)
     out["red"] = psf.render_stamp(pixcen, pixcen, grid_red, 19)
-    out["defocus"] = psf.render_stamp(pixcen, pixcen, grid_defocus, 19)
     out["jitter"] = psf.render_stamp(pixcen, pixcen, grid_jitter, 19)
     return out
 
@@ -131,7 +137,8 @@ def test_psf_library_variability(render_psfs):
     """Test that PSF variation with color is tracked"""
     # DMS 533, 537 handling variable PSFs
     # Create two PSFs, one for a red source, one for a blue source, show that they're
-    # different
+    # different.  If the reference file's spectral planes are identical, the red one
+    # has been artificially broadened; see render_psfs_for_filename.
 
     _, stamps = render_psfs
 
