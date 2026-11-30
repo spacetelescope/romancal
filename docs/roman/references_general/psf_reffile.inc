@@ -28,22 +28,25 @@ optical_element  model.meta.instrument.optical_element WFI
 
 Reference File Format
 +++++++++++++++++++++
-PSF reference files are ASDF format, with four data objects.
+PSF reference files are ASDF format, with up to four data objects.
 The format and content of the file is as follows:
 
 ===================  ============ ======================  =============
 Data                 Object Type  Dimensions              Data type
 ===================  ============ ======================  =============
-psf                  NDArray      3 x 3 x 9 x 391 x 391   float32
+psf                  NDArray      N x 3 x 9 x 361 x 361   float32
 extended_psf         NDArray      3641 x 3641             float32
 extended_psf_noipc   NDArray      3641 x 3641             float32
-psf_noipc            NDArray      3 x 3 x 9 x 391 x 391   float32
+psf_noipc            NDArray      N x 3 x 9 x 361 x 361   float32
 ===================  ============ ======================  =============
 
 The values in the ``psf`` and ``psf_noipc`` arrays contain a grid of
-images with three focus positions, three spectral types and nine
+images with one or more focus positions, three spectral types and nine
 positions on the detector. The focus is the number of defocus waves in
-the reference files (0, 1, or 2) and 0 corresponds to in-focus position. The
+the reference files and 0 corresponds to in-focus position. Files delivered
+since November 2026 contain only the in-focus position, have identical images
+for the three spectral types, and do not include the ``psf_noipc`` and
+``extended_psf_noipc`` arrays. The
 spectral type is in order of [A0V, G2V, and M5V], and grid position is
 an index related to the meta.pixel_x and meta.pixel_y values in the
 file metadata. The field of view of the ePSF is 361 oversampled pixels
@@ -57,4 +60,4 @@ arrays have been convolved with an interpixel capacitance (IPC) kernel
 to make them more like empirical PSFs (ePSFs) that will be observed
 on-orbit.
 
-The ASDF file contains four data arrays.
+The ASDF file contains up to four data arrays.
