@@ -10,25 +10,26 @@ import spherical_geometry.polygon as sgp
 from astropy.coordinates import SkyCoord
 from numpy.testing import assert_allclose, assert_array_equal
 
+from romancal.associations import skycell_asn
 from romancal.skycell import skymap
 
 DATA_DIRECTORY = Path(__file__).parent / "data"
 
 SAMPLE_SKYCELL_NAMES = [
-    "000p86x30y34",
-    "000p86x50y65",
-    "000p86x59y38",
+    "000p86x66y30",
+    "000p86x35y50",
+    "000p86x62y59",
     # north pole
-    "135p90x25y49",
-    "135p90x30y51",
-    "135p90x33y62",
-    "135p90x39y33",
-    "135p90x43y65",
-    "135p90x48y41",
-    "135p90x52y59",
-    "135p90x57y35",
-    "135p90x61y67",
-    "135p90x67y38",
+    "135p90x51y25",
+    "135p90x49y30",
+    "135p90x38y33",
+    "135p90x67y39",
+    "135p90x35y43",
+    "135p90x59y48",
+    "135p90x41y52",
+    "135p90x65y57",
+    "135p90x33y61",
+    "135p90x62y67",
 ]
 
 
@@ -72,12 +73,12 @@ def skymap_subset() -> skymap.SkyMap:
 
 
 @pytest.fixture(scope="module")
-def mirrored_skymap_subset(tmp_path_factory) -> skymap.SkyMap:
+def old_parity_skymap_subset(tmp_path_factory) -> skymap.SkyMap:
     """
-    stand-in for a skymap in the standard handedness (`meta.vparity = -1`):
-    the subset with each skycell's pixel grid mirrored in x
+    stand-in for an old skymap in the mirror-image handedness, which has no
+    `meta.vparity`: the subset with each skycell's pixel grid mirrored in x
     """
-    path = tmp_path_factory.mktemp("skymap") / "skymap_subset_mirrored.asdf"
+    path = tmp_path_factory.mktemp("skymap") / "skymap_subset_old_parity.asdf"
     with roman_datamodels.open(DATA_DIRECTORY / "skymap_subset.asdf") as model:
         skycells = np.array(model.skycells)
         skycells["x_tangent"] = model.meta.nxy_skycell - 1 - skycells["x_tangent"]
@@ -88,22 +89,22 @@ def mirrored_skymap_subset(tmp_path_factory) -> skymap.SkyMap:
                     [f"{coord}_corn{b}", f"{coord}_corn{a}"]
                 ].copy()
         model.skycells = skycells
-        model.meta.vparity = -1
+        del model.meta["vparity"]
         model.save(path)
 
-    mirrored = skymap.SkyMap(path)
-    yield mirrored
-    mirrored.model.close()
+    old_parity = skymap.SkyMap(path)
+    yield old_parity
+    old_parity.model.close()
 
 
-@pytest.fixture(params=["delivered", "mirrored"])
+@pytest.fixture(params=["delivered", "old_parity"])
 def either_skymap_subset(
-    request, skymap_subset, mirrored_skymap_subset
+    request, skymap_subset, old_parity_skymap_subset
 ) -> skymap.SkyMap:
     """both handedness conventions"""
     return {
         "delivered": skymap_subset,
-        "mirrored": mirrored_skymap_subset,
+        "old_parity": old_parity_skymap_subset,
     }[request.param]
 
 
@@ -113,26 +114,26 @@ def sample_skycells(skymap_subset) -> skymap.SkyCells:
 
 
 def test_skycell_from_name(skymap_subset):
-    skycell = skymap.SkyCells.from_names(["135p90x50y57"], skymap=skymap_subset)
+    skycell = skymap.SkyCells.from_names(["135p90x43y50"], skymap=skymap_subset)
 
-    assert skycell == skymap.SkyCells([999], skymap=skymap_subset)
+    assert skycell == skymap.SkyCells([646], skymap=skymap_subset)
 
     assert skycell.data == np.void(
         (
-            "135p90x50y57",
+            "135p90x43y50",
             224.99999999999997,
             89.48668040110688,
             -90.0,
-            -31100.5,
+            36099.5,
             2499.5,
-            220.4041123081352,
-            89.52333943360831,
             221.0384731174898,
             89.44716843824965,
-            228.96152688251019,
-            89.44716843824965,
+            220.4041123081352,
+            89.52333943360831,
             229.59588769186476,
             89.52333943360831,
+            228.96152688251019,
+            89.44716843824965,
         ),
         dtype=[
             ("name", "<U16"),
@@ -177,25 +178,28 @@ def test_skycells_from_names_matches_full_search(skymap_subset):
 
 
 @pytest.mark.filterwarnings("ignore:SkyCells.from_asns is deprecated")
-def test_skycell_from_asn(skymap_subset):
+def test_skycell_from_asn(skymap_subset, tmp_path):
+    name = "000p86x38y69"
+    wcs_info = skymap.SkyCells.from_names([name], skymap=skymap_subset).wcs_infos[0]
+    asn = skycell_asn._create_metadata(
+        ["r0000101001001001001_0001_wfi01_f158_cal.asdf"],
+        "p",
+        f"r00001_p_v01001001001001_{name}_f158",
+        name,
+        wcs_info,
+        "0000101001001001001",
+    )
+    asn_path = tmp_path / "L3_mosaic_asn.json"
+    asn_path.write_text(asn.dump()[1])
+
     with pytest.warns(DeprecationWarning, match="from_asns is deprecated"):
-        skycell = skymap.SkyCells.from_asns(
-            [DATA_DIRECTORY / "L3_mosaic_asn.json"], skymap=skymap_subset
-        )
-    assert skycell.names == ["000p86x69y62"]
+        skycell = skymap.SkyCells.from_asns([asn_path], skymap=skymap_subset)
+    assert skycell.names == [name]
 
-    with pytest.raises(ValueError):
+    # an association without skycell information
+    with pytest.raises(ValueError, match="cannot extract skycell information"):
         skymap.SkyCells.from_asns(
-            [DATA_DIRECTORY / "L3_regtest_asn.json"], skymap=skymap_subset
-        )
-
-    with pytest.raises(ValueError):
-        skymap.SkyCells.from_asns(
-            [DATA_DIRECTORY / "L3_skycell_mbcat_asn.json"], skymap=skymap_subset
-        )
-    with pytest.raises(ValueError):
-        skymap.SkyCells.from_asns(
-            DATA_DIRECTORY.glob("*_asn.json"), skymap=skymap_subset
+            [{"skycell_wcs_info": "none", "target": "none"}], skymap=skymap_subset
         )
 
 
@@ -213,7 +217,7 @@ def test_skycell_from_projregion(skymap_subset):
 
 
 def test_projregion_from_skycell(skymap_subset):
-    skycell = skymap.SkyCells.from_names(["135p90x50y57"], skymap=skymap_subset)
+    skycell = skymap.SkyCells.from_names(["135p90x43y50"], skymap=skymap_subset)
 
     projregion0 = skymap.ProjectionRegion(0, skymap=skymap_subset)
     projregion1 = skymap.ProjectionRegion(1, skymap=skymap_subset)
@@ -310,19 +314,19 @@ def test_skycell_wcsinfo(name, either_skymap_subset):
     assert np.sign(sky_handedness(wcsobj, *center)) == wcs_info["vparity"]
 
 
-def test_skymap_vparity(skymap_subset, mirrored_skymap_subset):
+def test_skymap_vparity(skymap_subset, old_parity_skymap_subset):
     """the handedness of a skymap comes from `meta.vparity`, defaulting to +1"""
 
     # fresh instances, since vparity is cached
     with pytest.warns(UserWarning, match="mirror-image parity"):
-        assert skymap.SkyMap(skymap_subset.path).vparity == 1
+        assert skymap.SkyMap(old_parity_skymap_subset.path).vparity == 1
     with warnings.catch_warnings():
         warnings.simplefilter("error", UserWarning)
-        assert skymap.SkyMap(mirrored_skymap_subset.path).vparity == -1
+        assert skymap.SkyMap(skymap_subset.path).vparity == -1
 
     # and is recorded in the wcs info written to associations
     name = SAMPLE_SKYCELL_NAMES[0]
-    for sm in (skymap_subset, mirrored_skymap_subset):
+    for sm in (skymap_subset, old_parity_skymap_subset):
         skycell = skymap.SkyCells.from_names([name], skymap=sm)
         assert skycell.wcs_infos[0]["vparity"] == sm.vparity
         assert skycell.wcs_infos[0]["skycells_ref_file"] == Path(sm.path).name
@@ -391,7 +395,7 @@ def test_skycells_containing(skymap_subset):
         ),
         (
             [17.00495323, 86.23671728],
-            {3190: [0]},
+            {2260: [0]},
         ),
     ],
 )

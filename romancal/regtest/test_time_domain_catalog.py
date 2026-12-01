@@ -13,7 +13,7 @@ def test_time_domain_catalog(rtdata_module, resource_tracker, request):
     """Forced photometry of an L2 image at multiband catalog positions."""
     rtdata = rtdata_module
     inputfn = "r0000101001001001001_0001_wfi01_f158_cal.asdf"
-    forcedfn = "r00001_p_v01001001001001_270p65x70y49_cat.parquet"
+    forcedfn = "r00001_p_v01001001001001_270p65x51y70_cat.parquet"
     outputfn = "r0000101001001001001_0001_wfi01_f158_fcat.parquet"
     rtdata.get_data(f"WFI/image/{forcedfn}")
     rtdata.get_data(f"WFI/image/{inputfn}")

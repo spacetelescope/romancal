@@ -161,8 +161,8 @@ cp ${l3name}_cat.parquet $outdir/truth/WFI/image/
 cp ${l3name}_segm.asdf $outdir/truth/WFI/image/
 
 # L3 on skycell
-l3name="r00001_p_v01001001001001_270p65x70y49_f158"
-asn_from_list r0000101001001001001_0001_wfi01_f158_cal.asdf r0000101001001001001_0002_wfi01_f158_cal.asdf r0000101001001001001_0003_wfi01_f158_cal.asdf -o L3_mosaic_asn.json --product-name $l3name --target 270p65x70y49
+l3name="r00001_p_v01001001001001_270p65x51y70_f158"
+asn_from_list r0000101001001001001_0001_wfi01_f158_cal.asdf r0000101001001001001_0002_wfi01_f158_cal.asdf r0000101001001001001_0003_wfi01_f158_cal.asdf -o L3_mosaic_asn.json --product-name $l3name --target 270p65x51y70
 # The pipeline will silently do nothing and not return an error exit code if the output
 # file already exists.
 # see: https://github.com/spacetelescope/romancal/issues/1544
@@ -190,12 +190,12 @@ cp r0000101001001001001_0005_wfi01_f129_cal.asdf $outdir/WFI/image/
 cp r0000101001001001001_0006_wfi01_f213_cal.asdf $outdir/WFI/image/
 
 # F129 and F213: L3 on skycell
-l3name_f129="r00001_p_v01001001001001_270p65x70y49_f129"
-l3name_f213="r00001_p_v01001001001001_270p65x70y49_f213"
+l3name_f129="r00001_p_v01001001001001_270p65x51y70_f129"
+l3name_f213="r00001_p_v01001001001001_270p65x51y70_f213"
 asn_from_list r0000101001001001001_0005_wfi01_f129_cal.asdf \
-    -o L3_mosaic_f129_asn.json --product-name $l3name_f129 --target 270p65x70y49
+    -o L3_mosaic_f129_asn.json --product-name $l3name_f129 --target 270p65x51y70
 asn_from_list r0000101001001001001_0006_wfi01_f213_cal.asdf \
-    -o L3_mosaic_f213_asn.json --product-name $l3name_f213 --target 270p65x70y49
+    -o L3_mosaic_f213_asn.json --product-name $l3name_f213 --target 270p65x51y70
 strun roman_mos L3_mosaic_f129_asn.json
 strun roman_mos L3_mosaic_f213_asn.json
 cp ${l3name_f129}_coadd.asdf $outdir/WFI/image/
@@ -203,8 +203,8 @@ cp ${l3name_f213}_coadd.asdf $outdir/WFI/image/
 
 # Multiband catalog (3-filter: F129, F158, F213; F158 is reference)
 # multiband_asn derives product name and output filename from the input
-# coadd filenames, producing r00001_p_v01001001001001_270p65x70y49_asn.json
-l3name_mb="r00001_p_v01001001001001_270p65x70y49"
+# coadd filenames, producing r00001_p_v01001001001001_270p65x51y70_asn.json
+l3name_mb="r00001_p_v01001001001001_270p65x51y70"
 multiband_asn \
     ${l3name_f129}_coadd.asdf \
     ${l3name}_coadd.asdf \
@@ -221,8 +221,8 @@ strun romancal.step.TimeDomainCatalogStep r0000101001001001001_0001_wfi01_f158_c
 cp r0000101001001001001_0001_wfi01_f158_fcat.parquet $outdir/truth/WFI/image/
 
 # 2nd L3 on skycell
-l3name="r00001_p_e01001001001001_0001_270p65x70y49_f158"
-asn_from_list r0000101001001001001_0001_wfi01_f158_cal.asdf -o L3_mosaic_0001_asn.json --product-name $l3name --target 270p65x70y49
+l3name="r00001_p_e01001001001001_0001_270p65x51y70_f158"
+asn_from_list r0000101001001001001_0001_wfi01_f158_cal.asdf -o L3_mosaic_0001_asn.json --product-name $l3name --target 270p65x51y70
 # The pipeline will silently do nothing and not return an error exit code if the output
 # file already exists.
 # see: https://github.com/spacetelescope/romancal/issues/1544
@@ -234,7 +234,7 @@ strun roman_mos L3_mosaic_0001_asn.json
 cp ${l3name}_coadd.asdf $outdir/WFI/image/
 
 # forced photometry on shallow skycell from deep skycell
-strun romancal.step.SourceCatalogStep ${l3name}_coadd.asdf --forced_segmentation r00001_p_v01001001001001_270p65x70y49_f158_segm.asdf --output_file ${l3name}_force_cat.parquet
+strun romancal.step.SourceCatalogStep ${l3name}_coadd.asdf --forced_segmentation r00001_p_v01001001001001_270p65x51y70_f158_segm.asdf --output_file ${l3name}_force_cat.parquet
 cp ${l3name}_force_segm.asdf $outdir/truth/WFI/image/
 cp ${l3name}_force_cat.parquet $outdir/truth/WFI/image/
 
