@@ -77,7 +77,7 @@ def _compute_dynamic_weights(
 
     # Add one additional check: do the left and right reference pixels agree
     # with one another?  If so, trust them even if they are outliers.
-    mean_noise = 0.5*(left_noise + right_noise)
+    mean_noise = 0.5 * (left_noise + right_noise)
     diff_zscore = (left_smooth - right_smooth) / mean_noise
     both_valid = np.abs(diff_zscore) < sigma_thresh - sigma_width
     w_left_valid[both_valid] = 1
