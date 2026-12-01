@@ -75,6 +75,14 @@ def _compute_dynamic_weights(
     w_left_valid = np.clip((sigma_thresh - left_snr) / sigma_width + 0.5, 0.0, 1.0)
     w_right_valid = np.clip((sigma_thresh - right_snr) / sigma_width + 0.5, 0.0, 1.0)
 
+    # Add one additional check: do the left and right reference pixels agree
+    # with one another?  If so, trust them even if they are outliers.
+    mean_noise = 0.5*(left_noise + right_noise)
+    diff_zscore = (left_smooth - right_smooth) / mean_noise
+    both_valid = np.abs(diff_zscore) < sigma_thresh - sigma_width
+    w_left_valid[both_valid] = 1
+    w_right_valid[both_valid] = 1
+
     log.info(
         f"Dynamic weights active on {np.sum((1.0 - w_left_valid) > 0)} Left rows "
         f"(full weight on {np.sum(w_left_valid == 0.0)} rows)."
@@ -138,7 +146,7 @@ def run_steps(
     )
 
     coeffs_amp33 = Coefficients(
-        alpha=coeffs_default.alpha,
+        alpha=coeffs_default.alpha + coeffs_default.zeta + coeffs_default.gamma,
         gamma=np.zeros_like(coeffs_default.gamma),
         zeta=np.zeros_like(coeffs_default.zeta),
     )
