@@ -78,7 +78,9 @@ def main(argv: list[str] | None = None) -> None:
     paths = [Path(p) for p in args.inputs]
     missing = [p for p in paths if not p.is_file()]
     if missing:
-        raise SystemExit(f"Input file(s) not found: {', '.join(str(p) for p in missing)}")
+        raise SystemExit(
+            f"Input file(s) not found: {', '.join(str(p) for p in missing)}"
+        )
 
     exposures = []
     for path in paths:

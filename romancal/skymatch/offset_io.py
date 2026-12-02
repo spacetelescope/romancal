@@ -168,7 +168,9 @@ def load_skyval_parquet(path: str | Path) -> list[dict[str, np.ndarray | float |
 
     raw_meta = table.meta.get(_EXPOSURE_META_KEY)
     if not raw_meta:
-        raise ValueError(f"{path_str} missing required table meta {_EXPOSURE_META_KEY!r}")
+        raise ValueError(
+            f"{path_str} missing required table meta {_EXPOSURE_META_KEY!r}"
+        )
     if isinstance(raw_meta, bytes | bytearray):
         raw_meta = raw_meta.decode("utf-8")
     meta = json.loads(raw_meta) if isinstance(raw_meta, str) else dict(raw_meta)
@@ -197,7 +199,11 @@ def load_skyval_parquet(path: str | Path) -> list[dict[str, np.ndarray | float |
             "filename": fname,
             "conversion_megajanskys": conv,
         }
-        if coverage_meta is not None and i < len(coverage_meta) and coverage_meta[i] is not None:
+        if (
+            coverage_meta is not None
+            and i < len(coverage_meta)
+            and coverage_meta[i] is not None
+        ):
             sample["coverage"] = np.asarray(coverage_meta[i], dtype=np.int64)
         samples.append(sample)
     return samples
