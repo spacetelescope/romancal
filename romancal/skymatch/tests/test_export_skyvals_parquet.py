@@ -42,7 +42,9 @@ def _write_segm_with_skyvals(path: Path, *, with_cov: bool = True, n: int = 5) -
 def test_export_main_missing_file(tmp_path):
     """Purpose: export main exits when an input path is missing."""
     with pytest.raises(SystemExit, match="not found"):
-        export_main(["-o", str(tmp_path / "out.parquet"), str(tmp_path / "missing.asdf")])
+        export_main(
+            ["-o", str(tmp_path / "out.parquet"), str(tmp_path / "missing.asdf")]
+        )
 
 
 def test_export_and_match_cli(tmp_path):

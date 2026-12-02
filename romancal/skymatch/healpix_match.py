@@ -92,9 +92,7 @@ def match_healpix_skyvals(
             )
 
         if "conversion_megajanskys" not in sample:
-            raise ValueError(
-                f"sample {names[i]!r}: conversion_megajanskys is required"
-            )
+            raise ValueError(f"sample {names[i]!r}: conversion_megajanskys is required")
         conv = float(sample["conversion_megajanskys"])
         if not np.isfinite(conv) or conv <= 0:
             raise ValueError(
