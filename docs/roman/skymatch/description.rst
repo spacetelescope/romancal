@@ -50,14 +50,15 @@ values from each input image when combining them into a mosaic.
 
 User-supplied offset tables
 ---------------------------
-Mosaic associations may include a product-level ``skymatch_offsets_file``
-pointing at a parquet offsets table produced by the HEALPix sky-offset
-solver (see ``romancal.skymatch.healpix_match`` and
-``roman_export_skyvals_parquet``). When present, ``SkyMatchStep`` applies
-those levels to each science member and records
-``meta.background.method = file``. This is intended for backgrounds
-equalized from L2 HEALPix skyval samples (``wfiskymatch``-style pairwise
-matching) without depending on the external package at runtime.
+Mosaic associations may include a top-level ``skymatch_offset_file`` pointing
+at a parquet offsets table produced by the HEALPix sky-level solver (see
+``romancal.skymatch.healpix_match``, ``roman_export_skyvals_parquet``, and
+``roman_match_skyvals_parquet``). With ``skymethod='offset_file'``,
+``SkyMatchStep`` applies those levels to each science member and records
+``meta.background.method = offset_file`` and ``meta.background.offset_file``.
+The step argument ``offset_file`` overrides the ASN field when both are set.
+This path equalizes backgrounds from L2 HEALPix skyval samples without an
+external matching package at runtime.
 
 Assumptions
 -----------

@@ -18,7 +18,7 @@ from romancal.datamodels.fileio import open_dataset
 from romancal.skymatch.offset_io import (
     load_offset_table,
     lookup_offset,
-    offsets_path_from_asn,
+    offset_path_from_asn,
 )
 from romancal.stpipe import RomanStep
 
@@ -72,7 +72,7 @@ class SkyMatchStep(RomanStep):
             if not offsets_path:
                 raise ValueError(
                     "skymethod='offset_file' requires offset_file or ASN "
-                    "skymatch_offsets_file"
+                    "skymatch_offset_file"
                 )
             return self._process_from_offset_file(library, offsets_path)
 
@@ -126,19 +126,17 @@ class SkyMatchStep(RomanStep):
     def _resolve_offset_file(self, library) -> str | None:
         """Return offsets path from step param or top-level ASN field.
 
-        Uses ``ModelLibrary._member_to_filename`` so relative paths and URLs
-        follow the same rules as association science members.
+        CLI/step ``offset_file`` is used as given. ASN paths are resolved with
+        ``ModelLibrary._member_to_filename`` (relative to the ASN directory).
         """
         if self.offset_file:
-            raw = str(self.offset_file).strip()
-        else:
-            asn = getattr(library, "asn", None)
-            if not asn:
-                return None
-            raw = offsets_path_from_asn(asn)
-            if not raw:
-                return None
-
+            return str(self.offset_file).strip()
+        asn = getattr(library, "asn", None)
+        if not asn:
+            return None
+        raw = offset_path_from_asn(asn)
+        if not raw:
+            return None
         return library._member_to_filename({"expname": raw})
 
     def _process_from_offset_file(self, library, offsets_path: str):

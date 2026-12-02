@@ -1,10 +1,10 @@
 #!/usr/bin/env python
 """
-Match HEALPix skyval parquet files and write a skymatch levels table.
+Match HEALPix skyval parquet and write a skymatch levels table.
 
 Example
 -------
-$ roman_match_skyvals_parquet -o offsets.parquet skyvals/*.parquet
+$ roman_match_skyvals_parquet -o offsets.parquet skyvals.parquet
 """
 
 from __future__ import annotations
@@ -14,42 +14,18 @@ import logging
 from pathlib import Path
 
 from romancal.skymatch.healpix_match import match_healpix_skyvals
-from romancal.skymatch.offset_io import (
-    load_skyval_parquet,
-    normalize_exposure_key,
-    write_offset_table,
-)
+from romancal.skymatch.offset_io import load_skyval_parquet, write_offset_table
 
-
-def _expand(inputs: list[str]) -> list[Path]:
-    out: list[Path] = []
-    for item in inputs:
-        p = Path(item)
-        if p.is_dir():
-            out.extend(sorted(p.glob("*.parquet")))
-        elif any(c in item for c in "*?["):
-            parent = p.parent if str(p.parent) != "" else Path(".")
-            out.extend(sorted(parent.glob(p.name)))
-        else:
-            out.append(p)
-    # drop coverage sidecars
-    out = [p for p in out if not p.stem.endswith("_cov")]
-    seen = set()
-    uniq = []
-    for p in out:
-        r = p.resolve()
-        if r not in seen:
-            seen.add(r)
-            uniq.append(p)
-    return uniq
+log = logging.getLogger("romancal")
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
-        description="Solve skymatch levels from skyval parquet files."
+        description="Solve skymatch levels from a concatenated skyval parquet."
     )
     parser.add_argument(
-        "inputs", nargs="+", help="Skyval parquet files, dirs, or globs"
+        "input",
+        help="Concatenated skyval parquet path from roman_export_skyvals_parquet",
     )
     parser.add_argument(
         "-o",
@@ -61,23 +37,23 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     level = [logging.WARNING, logging.INFO, logging.DEBUG][min(args.verbose, 2)]
-    logging.basicConfig(level=level, format="%(levelname)s: %(message)s")
+    log.setLevel(level)
+    if not log.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(levelname)s: %(message)s"))
+        log.addHandler(handler)
 
-    paths = _expand(args.inputs)
-    if not paths:
-        raise SystemExit("No skyval parquet inputs found")
+    path = Path(args.input)
+    if not path.is_file():
+        raise SystemExit(f"Input file not found: {path}")
 
-    samples = []
-    names = []
-    for path in paths:
-        sample = load_skyval_parquet(path)
-        samples.append(sample)
-        names.append(normalize_exposure_key(path.stem))
-        logging.info("Loaded %s", path)
+    samples = load_skyval_parquet(path)
+    names = [str(s["filename"]) for s in samples]
+    log.info("Loaded %d exposure(s) from %s", len(samples), path)
 
     levels, names_out = match_healpix_skyvals(samples, names=names)
     out = write_offset_table(args.output, names_out, levels)
-    print(f"Wrote levels for {len(names_out)} exposures to {out}")
+    log.info("Wrote levels for %d exposures to %s", len(names_out), out)
 
 
 if __name__ == "__main__":
