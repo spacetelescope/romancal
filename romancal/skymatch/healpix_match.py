@@ -2,7 +2,7 @@
 HEALPix-based multi-exposure sky level solver.
 
 Romancal-native port of the pairwise inverse-variance least-squares approach
-used by ``wfiskymatch.pixmatch``, operating on in-memory skyval samples.
+used for HEALPix sky matching, operating on in-memory skyval samples.
 
 Given overlapping HEALPix sky measurements from multiple exposures, solve for
 one sky level per exposure. Downstream outlier/resample **subtract**
@@ -15,15 +15,16 @@ import logging
 from collections.abc import Mapping, Sequence
 
 import numpy as np
-from scipy.sparse import csc_array
+from scipy.sparse import csc_array, eye_array
+from scipy.sparse.linalg import spsolve
 
 log = logging.getLogger(__name__)
 
 __all__ = ["match_healpix_skyvals"]
 
 # Weak diagonal prior on the epsilon system (A += PRIOR_DIAGONAL * I).
-# Matches wfiskymatch.pixmatch: anchors each connected component near eps=0
-# without a global biweight recenter (weight 0.01 <=> sigma ~ 10 in native units).
+# Anchors each connected component near eps=0.
+# weight 0.01 <=> sigma ~ 10 MJy / sr , very weakly constraining.
 PRIOR_DIAGONAL = 0.01
 
 
@@ -32,7 +33,6 @@ def match_healpix_skyvals(
     *,
     names: Sequence[str] | None = None,
     min_overlap_cells: int = 1,
-    prior_diagonal: float = PRIOR_DIAGONAL,
 ) -> tuple[np.ndarray, list[str]]:
     """
     Solve per-exposure sky levels from HEALPix skyval samples.
@@ -43,32 +43,28 @@ def match_healpix_skyvals(
         One mapping per exposure with keys:
 
         * ``pixel`` : (N,) int — nested HEALPix indices (e.g. nside=2**17)
-        * ``value`` : (N,) float — sky estimates (DN/s unless already scaled)
+        * ``value`` : (N,) float — sky estimates in DN/s
         * ``unc`` : (N,) float — uncertainties (must be > 0 for used cells)
+        * ``conversion_megajanskys`` : float — L2 photom factor DN/s → MJy/sr
+          (required). Applied to ``value`` and ``unc`` before solving so
+          returned levels match flux-calibrated image units (MJy/sr).
 
         Optional:
 
         * ``coverage`` : coarse indices used to skip pairs with no coarse
           overlap (performance).
-        * ``conversion_megajanskys`` : float — L2 photom factor DN/s → MJy/sr.
-          Applied to ``value`` and ``unc`` before solving so returned levels
-          match flux-calibrated image units.
 
     names
         Optional exposure labels (length ``len(samples)``). Defaults to
         ``exp000``, ``exp001``, ...
     min_overlap_cells
         Minimum shared fine healpix cells required to form a pair constraint.
-    prior_diagonal
-        Value added to each diagonal element of the normal matrix before
-        solving. A small positive prior anchors disconnected components near
-        zero offset without a global recenter. Set ``<= 0`` to disable (then
-        the last exposure is fixed to epsilon = 0 when pairs exist).
 
     Returns
     -------
     levels : ndarray of float64, shape (n_exp,)
-        Sky levels to store as ``meta.background.level`` (subtract from data).
+        Sky levels to store as ``meta.background.level`` (subtract from data),
+        in MJy/sr after photom scaling.
     names : list of str
         Exposure names aligned with ``levels``.
     """
@@ -95,7 +91,11 @@ def match_healpix_skyvals(
                 f"({pix.size}, {val.size}, {unc.size})"
             )
 
-        conv = float(sample.get("conversion_megajanskys", 1.0) or 1.0)
+        if "conversion_megajanskys" not in sample:
+            raise ValueError(
+                f"sample {names[i]!r}: conversion_megajanskys is required"
+            )
+        conv = float(sample["conversion_megajanskys"])
         if not np.isfinite(conv) or conv <= 0:
             raise ValueError(
                 f"sample {names[i]!r}: conversion_megajanskys must be finite and > 0"
@@ -125,7 +125,7 @@ def match_healpix_skyvals(
                 if np.intersect1d(coverage[i], coverage[j], assume_unique=True).size:
                     xcorr[i, j] = xcorr[j, i] = True
 
-    # Pairwise system in pixmatch "epsilon" gauge: corrected = value + epsilon.
+    # Pairwise system in epsilon gauge: corrected = value + epsilon.
     # Convert to subtractive levels at the end (level = -epsilon).
     row: list[int] = []
     col: list[int] = []
@@ -163,38 +163,21 @@ def match_healpix_skyvals(
 
     log.info("healpix sky match: %d exposures, %d pairwise overlaps", nfiles, n_pairs)
 
-    use_prior = prior_diagonal is not None and prior_diagonal > 0
-    if n_pairs == 0 and not use_prior:
-        log.warning(
-            "No overlapping HEALPix skyval pairs; returning zero levels for all exposures"
-        )
-        return np.zeros(nfiles, dtype=np.float64), list(names)
-
     ii = np.arange(nfiles)
     row.extend(ii.tolist())
     col.extend(ii.tolist())
     data.extend(D.tolist())
     A = csc_array((data, (row, col)), shape=(nfiles, nfiles))
-
-    A_solve = A.toarray()
-    B_solve = B.copy()
-    if use_prior:
-        A_solve = A_solve + prior_diagonal * np.eye(nfiles)
-    elif n_pairs > 0:
-        # Gauge fix when prior is disabled: pin last exposure to epsilon = 0.
-        A_solve[-1, :] = 1.0
-        B_solve[-1] = 0.0
-    else:
-        return np.zeros(nfiles, dtype=np.float64), list(names)
+    A = A + PRIOR_DIAGONAL * eye_array(nfiles, format="csc")
 
     try:
-        epsilon = np.linalg.solve(A_solve, B_solve)
-    except np.linalg.LinAlgError as err:
+        epsilon = spsolve(A, B)
+    except Exception as err:
         raise RuntimeError(
             "healpix sky match failed: singular solution "
             f"(n_pairs={n_pairs}). Check overlaps and uncertainties."
         ) from err
-    epsilon = np.asarray(epsilon, dtype=np.float64)
+    epsilon = np.asarray(epsilon, dtype=np.float64).reshape(-1)
     if not np.all(np.isfinite(epsilon)):
         raise RuntimeError(
             "healpix sky match failed: non-finite solution "

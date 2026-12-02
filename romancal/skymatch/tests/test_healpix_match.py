@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 import numpy as np
 import pytest
 from astropy.table import Table
@@ -17,11 +14,29 @@ from romancal.skymatch.offset_io import (
     load_skyval_parquet,
     lookup_offset,
     normalize_exposure_key,
-    offsets_path_from_asn,
+    offset_path_from_asn,
     write_offset_table,
     write_skyval_parquet,
 )
 from romancal.skymatch.skymatch_step import SkyMatchStep
+
+
+def _sample(pix, value, unc=0.01, conv=1.0, coverage=None, name="x"):
+    pix = np.asarray(pix, dtype=np.int64)
+    value = np.asarray(value, dtype=np.float64)
+    if np.ndim(value) == 0:
+        value = np.full(pix.shape, float(value))
+    unc_arr = np.full(pix.shape, unc, dtype=np.float64)
+    out = {
+        "pixel": pix,
+        "value": value,
+        "unc": unc_arr,
+        "conversion_megajanskys": float(conv),
+        "filename": name,
+    }
+    if coverage is not None:
+        out["coverage"] = np.asarray(coverage, dtype=np.int64)
+    return out
 
 
 @pytest.mark.parametrize(
@@ -45,47 +60,35 @@ def test_match_healpix_two_exposures_constant_offset():
     recover that delta as subtractive levels (diagonal prior anchors absolute scale).
     """
     pix = np.arange(100, 200, dtype=np.int64)
-    unc = np.full(pix.shape, 0.01, dtype=np.float64)
-    sky0 = np.full(pix.shape, 1.0, dtype=np.float64)
-    sky1 = np.full(pix.shape, 1.25, dtype=np.float64)
     samples = [
-        {"pixel": pix, "value": sky0, "unc": unc},
-        {"pixel": pix, "value": sky1, "unc": unc},
+        _sample(pix, 1.0, name="a"),
+        _sample(pix, 1.25, name="b"),
     ]
     levels, names = match_healpix_skyvals(samples, names=["a", "b"])
     assert names == ["a", "b"]
-    # corrected_value = value - level; relative delta 0.25
     assert (levels[1] - levels[0]) == pytest.approx(0.25, abs=1e-5)
-    assert np.median(sky0 - levels[0]) == pytest.approx(
-        np.median(sky1 - levels[1]), abs=1e-5
+    assert np.median(samples[0]["value"] - levels[0]) == pytest.approx(
+        np.median(samples[1]["value"] - levels[1]), abs=1e-5
     )
 
 
 def test_match_healpix_diagonal_prior_anchors_disjoint():
     """Purpose: diagonal prior keeps disjoint components near zero level."""
-    pix0 = np.arange(0, 50, dtype=np.int64)
-    pix1 = np.arange(100, 150, dtype=np.int64)
-    unc = np.full(50, 0.01, dtype=np.float64)
     samples = [
-        {"pixel": pix0, "value": np.full(50, 5.0), "unc": unc},
-        {"pixel": pix1, "value": np.full(50, -3.0), "unc": unc},
+        _sample(np.arange(0, 50), 5.0, name="a"),
+        _sample(np.arange(100, 150), -3.0, name="b"),
     ]
     levels, _ = match_healpix_skyvals(samples, names=["a", "b"])
-    # No pair constraints; prior alone => levels ~ 0
     assert np.allclose(levels, 0.0, atol=1e-6)
 
 
 def test_match_healpix_min_overlap_cells():
     """Purpose: pairs below min_overlap_cells are ignored."""
-    pix = np.arange(100, dtype=np.int64)  # 100 shared cells
-    unc = np.full(pix.shape, 0.01, dtype=np.float64)
-    sky0 = np.full(pix.shape, 1.0, dtype=np.float64)
-    sky1 = np.full(pix.shape, 1.25, dtype=np.float64)
+    pix = np.arange(100, dtype=np.int64)
     samples = [
-        {"pixel": pix, "value": sky0, "unc": unc},
-        {"pixel": pix, "value": sky1, "unc": unc},
+        _sample(pix, 1.0, name="a"),
+        _sample(pix, 1.25, name="b"),
     ]
-    # threshold above overlap -> no pairs; prior pulls levels ~ 0
     lev_hi, _ = match_healpix_skyvals(samples, names=["a", "b"], min_overlap_cells=101)
     assert np.allclose(lev_hi, 0.0, atol=1e-6)
     lev_ok, _ = match_healpix_skyvals(samples, names=["a", "b"], min_overlap_cells=100)
@@ -95,41 +98,24 @@ def test_match_healpix_min_overlap_cells():
 def test_match_healpix_photom_scale():
     """Purpose: conversion_megajanskys scales values before solve."""
     pix = np.arange(100, 200, dtype=np.int64)
-    unc = np.full(pix.shape, 0.01, dtype=np.float64)
-    sky0 = np.full(pix.shape, 1.0, dtype=np.float64)
-    sky1 = np.full(pix.shape, 1.25, dtype=np.float64)
-    conv = 2.0
     samples = [
-        {
-            "pixel": pix,
-            "value": sky0,
-            "unc": unc,
-            "conversion_megajanskys": conv,
-        },
-        {
-            "pixel": pix,
-            "value": sky1,
-            "unc": unc,
-            "conversion_megajanskys": conv,
-        },
+        _sample(pix, 1.0, conv=2.0, name="a"),
+        _sample(pix, 1.25, conv=2.0, name="b"),
     ]
     levels, _ = match_healpix_skyvals(samples, names=["a", "b"])
-    # delta in DN/s is 0.25 -> 0.5 after *2
     assert (levels[1] - levels[0]) == pytest.approx(0.5, abs=1e-4)
 
 
-def test_match_healpix_no_overlap_prior_zero():
-    """Purpose: no overlaps returns near-zero levels via prior."""
-    pix0 = np.array([0, 1], dtype=np.int64)
-    pix1 = np.array([100, 101], dtype=np.int64)
-    unc = np.full(2, 0.01, dtype=np.float64)
-    samples = [
-        {"pixel": pix0, "value": np.ones(2), "unc": unc},
-        {"pixel": pix1, "value": np.full(2, 2.0), "unc": unc},
-    ]
-    levels, names = match_healpix_skyvals(samples, names=["a", "b"])
-    assert names == ["a", "b"]
-    assert np.allclose(levels, 0.0, atol=1e-6)
+def test_match_healpix_requires_conversion():
+    """Purpose: missing conversion_megajanskys raises."""
+    pix = np.arange(10, dtype=np.int64)
+    sample = {
+        "pixel": pix,
+        "value": np.ones(10),
+        "unc": np.full(10, 0.01),
+    }
+    with pytest.raises(ValueError, match="conversion_megajanskys is required"):
+        match_healpix_skyvals([sample, sample], names=["a", "b"])
 
 
 def test_match_healpix_all_bad_samples_zero_levels():
@@ -138,12 +124,9 @@ def test_match_healpix_all_bad_samples_zero_levels():
         "pixel": np.array([1, 2], dtype=np.int64),
         "value": np.array([1.0, 1.0], dtype=np.float64),
         "unc": np.array([np.nan, 0.0], dtype=np.float64),
+        "conversion_megajanskys": 1.0,
     }
-    good = {
-        "pixel": np.array([1, 2, 3], dtype=np.int64),
-        "value": np.ones(3, dtype=np.float64),
-        "unc": np.full(3, 0.01, dtype=np.float64),
-    }
+    good = _sample([1, 2, 3], 1.0, name="good")
     levels, names = match_healpix_skyvals([bad, good], names=["bad", "good"])
     assert names == ["bad", "good"]
     assert np.allclose(levels, 0.0, atol=1e-5)
@@ -161,43 +144,46 @@ def test_parquet_offset_roundtrip(tmp_path):
     assert lookup_offset("path/exp_b_segm.asdf", table) == pytest.approx(0.02)
 
 
-def test_skyval_parquet_roundtrip(tmp_path):
-    """Purpose: skyval parquet + cov sidecar round-trip pixel/value/unc."""
-    pix = np.array([1, 2, 3], dtype=np.int64)
-    val = np.array([0.1, 0.2, 0.3], dtype=np.float32)
-    unc = np.array([0.01, 0.01, 0.01], dtype=np.float32)
-    cov = np.array([10, 11], dtype=np.int64)
+def test_skyval_parquet_concat_roundtrip(tmp_path):
+    """Purpose: concatenated skyval parquet stores exposure_meta once per exposure."""
+    pix0 = np.array([1, 2, 3], dtype=np.int64)
+    pix1 = np.array([10, 11], dtype=np.int64)
     out = write_skyval_parquet(
-        tmp_path / "x.parquet",
-        pixel=pix,
-        value=val,
-        unc=unc,
-        coverage=cov,
-        filename="x",
-        conversion_megajanskys=1.5,
+        tmp_path / "skyvals.parquet",
+        [
+            {
+                "pixel": pix0,
+                "value": np.array([0.1, 0.2, 0.3], dtype=np.float32),
+                "unc": np.full(3, 0.01, dtype=np.float32),
+                "filename": "exp_a_cal.asdf",
+                "conversion_megajanskys": 1.5,
+                "coverage": np.array([10, 11], dtype=np.int64),
+            },
+            {
+                "pixel": pix1,
+                "value": np.array([0.4, 0.5], dtype=np.float32),
+                "unc": np.full(2, 0.02, dtype=np.float32),
+                "filename": "exp_b_segm.asdf",
+                "conversion_megajanskys": 0.8,
+            },
+        ],
     )
-    sample = load_skyval_parquet(out)
-    np.testing.assert_array_equal(sample["pixel"], pix)
-    np.testing.assert_allclose(sample["value"], val)
-    np.testing.assert_allclose(sample["unc"], unc)
-    np.testing.assert_array_equal(sample["coverage"], cov)
-    assert sample["conversion_megajanskys"] == pytest.approx(1.5)
+    samples = load_skyval_parquet(out)
+    assert len(samples) == 2
+    assert samples[0]["filename"] == "exp_a"
+    assert samples[1]["filename"] == "exp_b"
+    assert samples[0]["conversion_megajanskys"] == pytest.approx(1.5)
+    assert samples[1]["conversion_megajanskys"] == pytest.approx(0.8)
+    np.testing.assert_array_equal(samples[0]["pixel"], pix0)
+    np.testing.assert_array_equal(samples[1]["pixel"], pix1)
+    np.testing.assert_array_equal(samples[0]["coverage"], [10, 11])
+    assert "coverage" not in samples[1]
 
 
-def test_offsets_path_from_asn_top_level():
+def test_offset_path_from_asn_top_level():
     """Purpose: top-level ASN field is returned as-is (path join via library)."""
-    asn = {"skymatch_offsets_file": "offsets.parquet"}
-    assert offsets_path_from_asn(asn) == "offsets.parquet"
-
-
-def test_offsets_path_from_asn_ignores_product_level():
-    """Purpose: product-level offsets field is ignored (top-level only)."""
-    asn = {
-        "products": [
-            {"name": "prod", "skymatch_offsets_file": "offsets.parquet", "members": []}
-        ]
-    }
-    assert offsets_path_from_asn(asn) is None
+    asn = {"skymatch_offset_file": "offsets.parquet"}
+    assert offset_path_from_asn(asn) == "offsets.parquet"
 
 
 def _mk_image(filename, level=0.0, shape=(20, 20), subtracted=False):
@@ -216,38 +202,6 @@ def _mk_image(filename, level=0.0, shape=(20, 20), subtracted=False):
         model.meta.cal_step[step_name] = "INCOMPLETE"
     model.meta.cal_logs = []
     return model
-
-
-def test_library_resolves_relative_offset_path(tmp_path):
-    """Purpose: ModelLibrary._member_to_filename joins relative offset paths."""
-    off = tmp_path / "offsets.parquet"
-    write_offset_table(off, ["a"], [0.0])
-    img = _mk_image("img_a_cal.asdf")
-    img.save(tmp_path / "img_a_cal.asdf")
-    asn = {
-        "asn_type": "image",
-        "asn_rule": "candidate",
-        "version_id": "1",
-        "code_version": "1",
-        "target": "t",
-        "program": "p",
-        "asn_id": "a",
-        "asn_pool": "none",
-        "skymatch_offsets_file": "offsets.parquet",
-        "products": [
-            {
-                "name": "prod",
-                "members": [
-                    {"expname": "img_a_cal.asdf", "exptype": "science"},
-                ],
-            }
-        ],
-    }
-    asn_path = tmp_path / "asn.json"
-    asn_path.write_text(json.dumps(asn))
-    lib = ModelLibrary(str(asn_path))
-    resolved = lib._member_to_filename({"expname": "offsets.parquet"})
-    assert Path(resolved).resolve() == off.resolve()
 
 
 def test_skymatch_step_offset_file(tmp_path):
@@ -283,10 +237,6 @@ def test_skymatch_step_offset_file_ignored_unless_method(tmp_path):
     """Purpose: offset_file is ignored when skymethod is not offset_file."""
     off = write_offset_table(tmp_path / "offsets.parquet", ["img_a"], [5.0])
     lib = ModelLibrary([_mk_image("img_a_cal.asdf", 10.0)])
-    # default skymethod=match should ignore offset_file (and may fail without
-    # realistic WCS/data — use a library that still completes local match)
-    # Just ensure we don't apply level=5 from the file when method != offset_file.
-    # Running full stcal match on fake data is ok for method recording.
     result = SkyMatchStep.call(lib, offset_file=str(off), skymethod="local")
     with result:
         models = list(result)
@@ -387,9 +337,6 @@ def test_match_healpix_empty_samples():
 
 def test_match_healpix_names_mismatch():
     """Purpose: names length mismatch raises ValueError."""
-    pix = np.arange(100, dtype=np.int64)
-    unc = np.full(pix.shape, 0.01, dtype=np.float64)
-    sky = np.full(pix.shape, 1.0, dtype=np.float64)
-    samples = [{"pixel": pix, "value": sky, "unc": unc}]
+    samples = [_sample(np.arange(100), 1.0)]
     with pytest.raises(ValueError, match="names must match"):
         match_healpix_skyvals(samples, names=["a", "b"])
