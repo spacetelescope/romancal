@@ -31,7 +31,7 @@ dependencies = [
     "romanisim@git+https://github.com/spacetelescope/romanisim@main",
     "asdf>=4.1.0,<7",
     "crds>=13.2.7,<15",  # this version range should always match the one in sdp deps
-    "drizzle>=3.0.0,<3.1.0",
+    "drizzle>=3.0.0,<4",
     "gwcs>=1.0.1,<2",
     "stcal>=1.21.0,<2",
     "stpipe>=2,<3",
