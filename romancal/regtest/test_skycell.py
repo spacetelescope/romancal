@@ -11,12 +11,12 @@ from romancal.skycell.tests.test_skycell import assert_corners_on_pixel_corners
 pytestmark = [pytest.mark.bigdata]
 
 TEST_SKYCELLS = [
-    "000p86x39y68",
-    "045p86x34y29",
+    "000p86x32y39",
+    "045p86x71y34",
     # north pole
-    "135p90x49y25",
+    "135p90x75y49",
     # south pole
-    "225m90x46y40",
+    "225m90x60y46",
 ]
 
 

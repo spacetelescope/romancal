@@ -54,8 +54,8 @@ def test_multiband_catalog(
     rtdata_module, resource_tracker, request, dms_logger, ignore_asdf_paths
 ):
     rtdata = rtdata_module
-    inputasnfn = "r00001_p_v01001001001001_270p65x70y49_asn.json"
-    outputfn = "r00001_p_v01001001001001_270p65x70y49_cat.parquet"
+    inputasnfn = "r00001_p_v01001001001001_270p65x51y70_asn.json"
+    outputfn = "r00001_p_v01001001001001_270p65x51y70_cat.parquet"
     segmfn = outputfn.replace("_cat.parquet", "_segm.asdf")
     rtdata.get_asn(f"WFI/image/{inputasnfn}")
     rtdata.output = outputfn
