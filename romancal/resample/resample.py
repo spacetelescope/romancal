@@ -243,7 +243,7 @@ class ResampleData(Resample):
             If `True`, propagate DQ during resampling. DQ flags are propagated
             by bitwise OR of all input DQ flags that contribute
             to a given output pixel. If a string of DQ flag names (e.g.
-            ``"JUMP_DET | SATURATED"``), the output DQ array is filtered to
+            ``"JUMP_DET|SATURATED"``), the output DQ array is filtered to
             keep only the listed flags. The base class
             `stcal.resample.resample.Resample` always receives a boolean.
 
