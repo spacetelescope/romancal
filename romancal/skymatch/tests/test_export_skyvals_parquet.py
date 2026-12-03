@@ -115,5 +115,5 @@ def test_export_requires_conversion(tmp_path):
     sky["covfrac"] = 1.0
     model.skyvals = sky
     model.save(path)
-    with pytest.raises(SystemExit, match="conversion_megajanskys|photometry"):
+    with pytest.raises(SystemExit, match=r"conversion_megajanskys|photometry"):
         export_main(["-o", str(tmp_path / "out.parquet"), str(path)])
