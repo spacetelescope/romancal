@@ -1,0 +1,1 @@
+Propagate the parameter `rejection_threshold` to stcal as intended when using likelihood-based ramp fitting and jump detection.
