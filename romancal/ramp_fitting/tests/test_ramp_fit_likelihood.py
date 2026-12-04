@@ -177,6 +177,24 @@ def test_jump_indices():
     assert {tuple(int(v) for v in row) for row in jidx} == expected
 
 
+@pytest.mark.parametrize("threshold, njump", [(4.5, 16), (1000.0, 0)])
+def test_rejection_threshold(threshold, njump):
+    """rejection_threshold reaches the likelihood jump detection."""
+    resultants = create_linear_ramp(n_resultants=20, nrows=20, ncols=20)
+    model, m_gain, m_rnoise, m_dark = make_data(resultants, 6, 0.01, False)
+    model.data[10:, 8:12, 8:12] += 300
+
+    m_image = RampFitStep.call(
+        model,
+        algorithm="likely",
+        override_gain=m_gain,
+        override_readnoise=m_rnoise,
+        rejection_threshold=threshold,
+    )
+
+    assert np.sum((m_image.dq & pixel.JUMP_DET) > 0) == njump
+
+
 def test_record_jumps_disabled():
     """record_jumps=False omits the jump_indices extension."""
     resultants = create_linear_ramp(n_resultants=20, nrows=20, ncols=20)

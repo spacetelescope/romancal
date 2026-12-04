@@ -108,6 +108,7 @@ class RampFitStep(RomanStep):
                 gain_model,
                 include_var_rnoise=self.include_var_rnoise,
                 use_jump=self.use_ramp_jump_detection,
+                rejection_threshold=self.rejection_threshold,
                 record_jumps=self.record_jumps,
                 jump_kw=jump_kw,
             )
