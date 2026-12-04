@@ -44,7 +44,7 @@ def _require_astroquery():
         raise MastDependencyError(
             "astroquery is required for MAST download/resolve operations. "
             "Install it in the environment used to refresh regtest L1s "
-            '(e.g. `uv pip install astroquery`).'
+            "(e.g. `uv pip install astroquery`)."
         ) from err
     return Observations
 
@@ -165,7 +165,9 @@ def resolve_mast_product(
     ``dataURI``. Prefer the manifest ``product_filename`` when set.
     """
     if not role.is_mast:
-        raise ValueError(f"Role {role.name!r} is not a MAST role (source={role.source})")
+        raise ValueError(
+            f"Role {role.name!r} is not a MAST role (source={role.source})"
+        )
     if not role.mast_obs_id and not role.mast_product_filename:
         raise ValueError(
             f"Role {role.name!r} needs mast.obs_id and/or mast.product_filename"
@@ -298,7 +300,9 @@ def download_role(
             # Fall back to first downloaded path.
             local_paths = [Path(str(p)) for p in manifest["Local Path"]]
         if not local_paths:
-            raise RuntimeError(f"MAST download produced no files for role {role.name!r}")
+            raise RuntimeError(
+                f"MAST download produced no files for role {role.name!r}"
+            )
         downloaded = local_paths[0]
         if out_path.exists():
             out_path.unlink()
@@ -347,7 +351,7 @@ def migrate_uncal(path: str | Path, *, output: str | Path | None = None) -> Path
         if hasattr(model, "close"):
             try:
                 model.close()
-            except Exception:  # noqa: BLE001 - best-effort close after migration
+            except Exception:
                 pass
 
     log.info("Migrated %s -> %s", in_path, out_path)
@@ -415,7 +419,7 @@ def fetch_roles(
             if migrate:
                 migrate_uncal(downloaded)
             record["status"] = "ok"
-        except Exception as err:  # noqa: BLE001 - collect per-role failures for CLI
+        except Exception as err:
             log.exception("Failed role %s", role.name)
             record["status"] = "error"
             record["error"] = f"{type(err).__name__}: {err}"

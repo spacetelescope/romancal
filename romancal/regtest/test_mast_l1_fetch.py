@@ -108,7 +108,9 @@ def test_fetch_roles_dry_run_uses_resolver(monkeypatch, tmp_path):
     monkeypatch.setattr(
         m,
         "download_role",
-        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("download called")),
+        lambda *args, **kwargs: (_ for _ in ()).throw(
+            AssertionError("download called")
+        ),
     )
     monkeypatch.setattr(
         m,
