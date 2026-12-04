@@ -3,7 +3,12 @@ import warnings
 
 import numpy as np
 from astropy.time import Time
-from roman_datamodels.datamodels import DowngradeWarning, ImageModel, RampModel, ScienceRawModel
+from roman_datamodels.datamodels import (
+    DowngradeWarning,
+    ImageModel,
+    RampModel,
+    ScienceRawModel,
+)
 
 __all__ = ["update_model_version"]
 
