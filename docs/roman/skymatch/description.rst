@@ -48,6 +48,18 @@ which is necessary to prevent false detections due to overall differences in
 signal levels between images, and the resample step will subtract the "level"
 values from each input image when combining them into a mosaic.
 
+User-supplied offset tables
+---------------------------
+Mosaic associations may include a top-level ``skymatch_offset_file`` pointing
+at a parquet offsets table produced by the HEALPix sky-level solver (see
+``romancal.skymatch.healpix_match``, ``roman_export_skyvals_parquet``, and
+``roman_match_skyvals_parquet``). With ``skymethod='offset_file'``,
+``SkyMatchStep`` applies those levels to each science member and records
+``meta.background.method = offset_file`` and ``meta.background.offset_file``.
+The step argument ``offset_file`` overrides the ASN field when both are set.
+This path equalizes backgrounds from L2 HEALPix skyval samples without an
+external matching package at runtime.
+
 Assumptions
 -----------
 When matching sky background, the code needs to compute bounding polygon
