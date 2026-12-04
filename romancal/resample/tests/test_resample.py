@@ -629,7 +629,7 @@ def skymap_subset():
 
 def test_skycell_wcs_from_asn(skymap_subset):
     """the WCS comes from the association's skycell_wcs_info, not the name"""
-    skycell = skymap.SkyCells.from_names(["000p86x69y62"], skymap=skymap_subset)
+    skycell = skymap.SkyCells.from_names(["000p86x38y69"], skymap=skymap_subset)
     wcs_info = skycell.wcs_infos[0]
     expected = skycell.wcs[0](1000, 2000)
 
@@ -642,12 +642,13 @@ def test_skycell_wcs_from_asn(skymap_subset):
 
     # the recorded parity is used, not that of the current skymap
     flipped = {**wcs_info, "vparity": -wcs_info["vparity"]}
-    assert not np.allclose(wcs_from(flipped)(1000, 2000), expected)
+    flipped_result = wcs_from(flipped)(1000, 2000)
+    assert not np.allclose(flipped_result, expected)
 
     # without a recorded parity, the original +1 convention applies
     unrecorded = {k: v for k, v in wcs_info.items() if k != "vparity"}
     with pytest.warns(UserWarning, match="old mirror-image parity"):
-        np.testing.assert_allclose(wcs_from(unrecorded)(1000, 2000), expected)
+        np.testing.assert_allclose(wcs_from(unrecorded)(1000, 2000), flipped_result)
 
     # the standard parity builds without a warning
     with warnings.catch_warnings():
@@ -657,9 +658,9 @@ def test_skycell_wcs_from_asn(skymap_subset):
 
 def test_skycell_wcs_from_asn_target(skymap_subset):
     """without wcs info, the skycell is looked up by its target name"""
-    asn = {"skycell_wcs_info": "none", "target": "000p86x69y62"}
+    asn = {"skycell_wcs_info": "none", "target": "000p86x38y69"}
     wcsobj = _skycell_wcs_from_asn(asn, skymap=skymap_subset)
-    expected = skymap.SkyCells.from_names(["000p86x69y62"], skymap=skymap_subset)
+    expected = skymap.SkyCells.from_names(["000p86x38y69"], skymap=skymap_subset)
     np.testing.assert_allclose(wcsobj(1000, 2000), expected.wcs[0](1000, 2000))
 
     with pytest.raises(ValueError):

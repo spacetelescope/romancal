@@ -1096,6 +1096,7 @@ def test_do_psf_photometry_column_names(function_jail, image_model, fit_psf):
 
     if fit_psf:
         assert len(psf_colnames) > 0
+        assert "psf_cfit" in psf_colnames
     else:
         assert len(psf_colnames) == 0
 
@@ -1125,7 +1126,8 @@ def test_dust_ebv_property_returns_nan_on_failure(monkeypatch):
         raise RuntimeError()
 
     monkeypatch.setattr(
-        "romancal.source_catalog._source_catalog.getreferences", fail_getreferences
+        "romancal.source_catalog._source_catalog.get_multiple_reference_paths",
+        fail_getreferences,
     )
 
     cat = object.__new__(RomanSourceCatalog)

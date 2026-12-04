@@ -1,5 +1,9 @@
 <a href="https://stsci.edu">
-  <img src="docs/_static/stsci_pri_combo_mark_horizonal_white_bkgd.png" alt="Space Telescope Science Institute" width="83%" style="margin-left: auto;"/>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/spacetelescope/branding/blob/81b7021231e885bda9c022e6c082b3cf26009b3b/stsci_pri_combo_mark_horizonal_dark_bkgd.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://github.com/spacetelescope/branding/blob/81b7021231e885bda9c022e6c082b3cf26009b3b/stsci_pri_combo_mark_horizonal_light_bkgd.svg">
+    <img src="https://github.com/spacetelescope/branding/blob/81b7021231e885bda9c022e6c082b3cf26009b3b/stsci_pri_combo_mark_horizonal_white_bkgd.svg" alt="Space Telescope Science Institute" width="83%" style="margin-left: auto;"/>
+  </picture>
 </a>
 <a href="https://science.nasa.gov/mission/roman-space-telescope/">
   <img src="docs/_static/A_Rst_1020_Logo_Box_Color_Seafoamondarkblue_Logo_Full_Color_RGB_850px@72ppi.png" alt="Roman Telescope Logo" width="15%" style="margin-right: auto;"/>
@@ -165,7 +169,7 @@ Each `romancal` tag was released on PyPI on the date given in `Date`.
 
 | romancal tag | DMS build  | CRDS_CONTEXT | Date     | Notes                                   |
 | ------------ | ---------- | ------------ | -------- | --------------------------------------- |
-| 1.2.0        | 27Q1_B24   | 077          | TBD      | Release for Build 27Q1_B24 (Build 24)   |
+| 1.2.0        | 27Q1_B24   | 077          | Nov 2026 | Release for Build 27Q1_B24 (Build 24)   |
 | 1.1.0        | 26Q4_B23   | 058          | Aug 2026 | Release for Build 26Q4_B23 (Build 23)   |
 | 1.0.3        | 26Q3_B22.6 | 077          | Oct 2026 | Release for Build 26Q3_B22.6 (Build 22) |
 | 1.0.2        | 26Q3_B22.3 | 065          | Sep 2026 | Release for Build 26Q3_B22.3 (Build 22) |
