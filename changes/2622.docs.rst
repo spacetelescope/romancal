@@ -1,0 +1,3 @@
+Added maintainer tooling and documentation to fetch public MAST WFI L1
+UNCAL products for regression tests, migrate them to the current datamodel,
+and record which roles must remain simulated (GitHub issue #2519 / RCAL-1468).
