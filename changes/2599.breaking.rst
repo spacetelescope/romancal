@@ -1,0 +1,1 @@
+``propagate_dq`` is now a string of DQ flags to propagate rather than a boolean; use ``'~0'`` for the previous ``True`` behavior.
