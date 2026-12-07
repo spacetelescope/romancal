@@ -1,1 +1,1 @@
-Added initial support for propagating DQ flags from L2 to L3 mosaics.
+``propagate_dq`` is now a string of DQ flags to propagate rather than a boolean; use ``'~0'`` for the previous ``True`` behavior.
