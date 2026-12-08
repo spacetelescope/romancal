@@ -1,0 +1,1 @@
+Use the photutils ``SourceCatalog`` ``sky_centroid_lon_err`` and ``sky_centroid_lat_err`` properties (and their windowed versions) when the installed photutils provides them, which avoids the deprecation warnings for the old ``ra`` and ``dec`` names in photutils 3.2.
