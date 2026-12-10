@@ -1,2 +1,2 @@
-Drop unused ``individual_image_cal_logs`` from mosaics and record the catalog
-step's logs in ``meta.cal_logs`` of catalogs and segmentation maps.
+Record only the catalog step's logs in ``meta.cal_logs`` of source-catalog
+and segmentation products (including multiband, forced, and time-domain).
