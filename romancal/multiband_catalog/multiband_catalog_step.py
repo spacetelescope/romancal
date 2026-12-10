@@ -18,6 +18,7 @@ from romancal.multiband_catalog._multiband_catalog import (
     match_recovered_sources,
     multiband_catalog,
 )
+from romancal.source_catalog._cal_logs import CatalogLogMixin
 from romancal.source_catalog._utils import get_ee_spline
 from romancal.stpipe import RomanStep
 
@@ -30,7 +31,7 @@ log = logging.getLogger(__name__)
 log.setLevel(logging.DEBUG)
 
 
-class MultibandCatalogStep(RomanStep):
+class MultibandCatalogStep(CatalogLogMixin, RomanStep):
     """
     Create a multiband catalog of sources including photometry and basic
     shape measurements.
@@ -76,6 +77,7 @@ class MultibandCatalogStep(RomanStep):
         return super().save_model(model, **kwargs)
 
     def process(self, dataset):
+        self._log_start = len(self.log_records)
         # All input MosaicImages in the ModelLibrary are assumed to have
         # the same shape and be pixel aligned.
         library = open_dataset(
@@ -94,17 +96,11 @@ class MultibandCatalogStep(RomanStep):
 
         # Initialize the source catalog model
         cat_model = initialize_catalog_model(library, example_model)
-        # Parent mosaic logs stay on L3 images; this step's logs are attached in
-        # finalize_result for both catalog and segmentation products.
-        if "cal_logs" in cat_model.meta:
-            del cat_model.meta["cal_logs"]
 
         # Initialize the segmentation map model
         segmentation_model = rdm.MultibandSegmentationMapModel.create_minimal(
             {"meta": cat_model.meta}
         )
-        if "cal_logs" in segmentation_model.meta:
-            del segmentation_model.meta["cal_logs"]
         # carry over image_metas if it exists (since it's not required in the schemas)
         if image_metas := cat_model.meta.get("image_metas"):
             segmentation_model.meta.image_metas = image_metas
