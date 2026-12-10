@@ -77,12 +77,16 @@ def _cal_logs_from_parquet(path: Path) -> list[str]:
     meta = pq.read_schema(path).metadata or {}
     items: list[tuple[int, str]] = []
     for key, value in meta.items():
-        str_key = key.decode("utf-8") if isinstance(key, bytes | bytearray) else str(key)
+        str_key = (
+            key.decode("utf-8") if isinstance(key, bytes | bytearray) else str(key)
+        )
         if not str_key.startswith("roman.meta.cal_logs."):
             continue
         index = int(str_key.rsplit(".", 1)[-1])
         str_value = (
-            value.decode("utf-8") if isinstance(value, bytes | bytearray) else str(value)
+            value.decode("utf-8")
+            if isinstance(value, bytes | bytearray)
+            else str(value)
         )
         items.append((index, str_value))
     return [line for _, line in sorted(items)]
