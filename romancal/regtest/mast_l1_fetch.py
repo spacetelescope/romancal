@@ -351,8 +351,8 @@ def migrate_uncal(path: str | Path, *, output: str | Path | None = None) -> Path
         if hasattr(model, "close"):
             try:
                 model.close()
-            except Exception:
-                pass
+            except Exception as exc:
+                log.debug("Could not close migrated input model %s: %s", in_path, exc)
 
     log.info("Migrated %s -> %s", in_path, out_path)
     return out_path
