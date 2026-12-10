@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import ClassVar
 
+import pyarrow.parquet as pq
 import pytest
 import roman_datamodels.datamodels as rdm
 
@@ -68,3 +70,51 @@ def test_pipeline_catalog_logs():
     assert _markers(image) == ["BEFORE", "CATALOG a", "CATALOG b", "AFTER"]
     assert _markers(cat_a) == _markers(segm_a) == ["CATALOG a"]
     assert _markers(cat_b) == _markers(segm_b) == ["CATALOG b"]
+
+
+def _cal_logs_from_parquet(path: Path) -> list[str]:
+    """Rebuild meta.cal_logs from parquet schema metadata written by to_parquet."""
+    meta = pq.read_schema(path).metadata or {}
+    items: list[tuple[int, str]] = []
+    for key, value in meta.items():
+        str_key = key.decode("utf-8") if isinstance(key, bytes | bytearray) else str(key)
+        if not str_key.startswith("roman.meta.cal_logs."):
+            continue
+        index = int(str_key.rsplit(".", 1)[-1])
+        str_value = (
+            value.decode("utf-8") if isinstance(value, bytes | bytearray) else str(value)
+        )
+        items.append((index, str_value))
+    return [line for _, line in sorted(items)]
+
+
+def test_catalog_cal_logs_survive_parquet_roundtrip(tmp_path):
+    """
+    Purpose: catalog-step cal_logs remain recoverable after parquet save/reopen.
+
+    Catalog products are written with to_parquet, which flattens meta.cal_logs
+    into schema metadata keys roman.meta.cal_logs.<i>. Pipeline-only log lines
+    must not appear on the catalog product before or after the round-trip.
+    """
+    _image, cat, _segm, *_rest = _Pipeline().run(["a"])
+    assert _markers(cat) == ["CATALOG a"]
+    assert not any("BEFORE" in line or "AFTER" in line for line in cat.meta.cal_logs)
+
+    # create_minimal catalogs from the stub step are not parquet-complete;
+    # transfer the step-scoped logs onto a fake-data catalog product.
+    catalog = rdm.ImageSourceCatalogModel.create_fake_data()
+    catalog.meta.cal_logs = list(cat.meta.cal_logs)
+    expected = list(catalog.meta.cal_logs)
+
+    path = tmp_path / "catalog.parquet"
+    catalog.to_parquet(path)
+
+    recovered = _cal_logs_from_parquet(path)
+    assert recovered == expected
+    assert _markers_from_lines(recovered) == ["CATALOG a"]
+    assert not any("BEFORE" in line or "AFTER" in line for line in recovered)
+
+
+def _markers_from_lines(lines: list[str]) -> list[str]:
+    selected = [line for line in lines if f":: {log.name} ::" in line]
+    return [line.split(" :: ")[-1] for line in selected]
