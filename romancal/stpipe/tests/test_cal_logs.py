@@ -47,6 +47,40 @@ def _markers(model):
     return [line.split(" :: ")[-1] for line in lines]
 
 
+def _markers_from_lines(lines: list[str]) -> list[str]:
+    selected = [line for line in lines if f":: {log.name} ::" in line]
+    return [line.split(" :: ")[-1] for line in selected]
+
+
+def _cal_logs_from_parquet(path: Path) -> list[str]:
+    """Rebuild meta.cal_logs from parquet schema metadata written by to_parquet."""
+    meta = pq.read_schema(path).metadata or {}
+    items: list[tuple[int, str]] = []
+    for key, value in meta.items():
+        str_key = (
+            key.decode("utf-8") if isinstance(key, bytes | bytearray) else str(key)
+        )
+        if not str_key.startswith("roman.meta.cal_logs."):
+            continue
+        index = int(str_key.rsplit(".", 1)[-1])
+        str_value = (
+            value.decode("utf-8")
+            if isinstance(value, bytes | bytearray)
+            else str(value)
+        )
+        items.append((index, str_value))
+    return [line for _, line in sorted(items)]
+
+
+def _pipeline_scoped_catalog_logs():
+    """Return catalog-step log lines (no pipeline BEFORE/AFTER markers)."""
+    _image, cat, segm = _Pipeline().run(["a"])
+    assert _markers(cat) == _markers(segm) == ["CATALOG a"]
+    assert not any("BEFORE" in line or "AFTER" in line for line in cat.meta.cal_logs)
+    assert not any("BEFORE" in line or "AFTER" in line for line in segm.meta.cal_logs)
+    return list(cat.meta.cal_logs), list(segm.meta.cal_logs)
+
+
 @pytest.mark.parametrize(
     "step_class", [SourceCatalogStep, MultibandCatalogStep, TimeDomainCatalogStep]
 )
@@ -72,53 +106,65 @@ def test_pipeline_catalog_logs():
     assert _markers(cat_b) == _markers(segm_b) == ["CATALOG b"]
 
 
-def _cal_logs_from_parquet(path: Path) -> list[str]:
-    """Rebuild meta.cal_logs from parquet schema metadata written by to_parquet."""
-    meta = pq.read_schema(path).metadata or {}
-    items: list[tuple[int, str]] = []
-    for key, value in meta.items():
-        str_key = (
-            key.decode("utf-8") if isinstance(key, bytes | bytearray) else str(key)
-        )
-        if not str_key.startswith("roman.meta.cal_logs."):
-            continue
-        index = int(str_key.rsplit(".", 1)[-1])
-        str_value = (
-            value.decode("utf-8")
-            if isinstance(value, bytes | bytearray)
-            else str(value)
-        )
-        items.append((index, str_value))
-    return [line for _, line in sorted(items)]
-
-
-def test_catalog_cal_logs_survive_parquet_roundtrip(tmp_path):
+def test_catalog_cal_logs_survive_parquet_and_datamodel_roundtrip(tmp_path):
     """
-    Purpose: catalog-step cal_logs remain recoverable after parquet save/reopen.
+    Purpose: catalog-step cal_logs persist through product parquet write and
+    through a roman_datamodels DataModel save/open cycle.
 
-    Catalog products are written with to_parquet, which flattens meta.cal_logs
-    into schema metadata keys roman.meta.cal_logs.<i>. Pipeline-only log lines
-    must not appear on the catalog product before or after the round-trip.
+    Catalog *products* use to_parquet (schema metadata keys
+    roman.meta.cal_logs.<i>). roman_datamodels does not reopen parquet as a
+    DataModel, so full model reopen is via ASDF save + rdm.open. Pipeline-only
+    lines must stay absent on both paths.
     """
-    _image, cat, _segm, *_rest = _Pipeline().run(["a"])
-    assert _markers(cat) == ["CATALOG a"]
-    assert not any("BEFORE" in line or "AFTER" in line for line in cat.meta.cal_logs)
+    catalog_logs, _segm_logs = _pipeline_scoped_catalog_logs()
 
-    # create_minimal catalogs from the stub step are not parquet-complete;
-    # transfer the step-scoped logs onto a fake-data catalog product.
     catalog = rdm.ImageSourceCatalogModel.create_fake_data()
-    catalog.meta.cal_logs = list(cat.meta.cal_logs)
+    catalog.meta.cal_logs = list(catalog_logs)
     expected = list(catalog.meta.cal_logs)
 
-    path = tmp_path / "catalog.parquet"
-    catalog.to_parquet(path)
+    parquet_path = tmp_path / "catalog.parquet"
+    catalog.to_parquet(parquet_path)
 
-    recovered = _cal_logs_from_parquet(path)
+    recovered = _cal_logs_from_parquet(parquet_path)
     assert recovered == expected
     assert _markers_from_lines(recovered) == ["CATALOG a"]
     assert not any("BEFORE" in line or "AFTER" in line for line in recovered)
 
+    # Full DataModel reopen via roman_datamodels (ASDF). Catalog parquet is
+    # write-only in RDM; product-format persistence is the schema-metadata path
+    # above.
+    asdf_path = tmp_path / "catalog.asdf"
+    catalog.save(asdf_path)
+    reopened = rdm.open(asdf_path)
+    try:
+        assert list(reopened.meta.cal_logs) == expected
+        assert _markers(reopened) == ["CATALOG a"]
+        assert not any(
+            "BEFORE" in line or "AFTER" in line for line in reopened.meta.cal_logs
+        )
+    finally:
+        reopened.close()
 
-def _markers_from_lines(lines: list[str]) -> list[str]:
-    selected = [line for line in lines if f":: {log.name} ::" in line]
-    return [line.split(" :: ")[-1] for line in selected]
+
+def test_segmentation_cal_logs_survive_datamodel_roundtrip(tmp_path):
+    """
+    Purpose: segmentation maps (ASDF products) keep catalog-step cal_logs after
+    roman_datamodels save and open.
+    """
+    _catalog_logs, segm_logs = _pipeline_scoped_catalog_logs()
+
+    segmentation = rdm.SegmentationMapModel.create_fake_data()
+    segmentation.meta.cal_logs = list(segm_logs)
+    expected = list(segmentation.meta.cal_logs)
+
+    path = tmp_path / "segm.asdf"
+    segmentation.save(path)
+    reopened = rdm.open(path)
+    try:
+        assert list(reopened.meta.cal_logs) == expected
+        assert _markers(reopened) == ["CATALOG a"]
+        assert not any(
+            "BEFORE" in line or "AFTER" in line for line in reopened.meta.cal_logs
+        )
+    finally:
+        reopened.close()
