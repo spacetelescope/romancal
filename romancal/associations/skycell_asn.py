@@ -159,13 +159,8 @@ def _mk_level3_asn_name(
         + parsed_visit_id["Segment"]
         + parsed_visit_id["Observation"]
         + parsed_visit_id["Visit"],
-        "daily": "d"
-        + parsed_visit_id["Execution"]
-        + parsed_visit_id["Pass"]
-        + parsed_visit_id["Segment"],
         "pass": "p" + parsed_visit_id["Execution"] + parsed_visit_id["Pass"],
         "full": "full",
-        "user": "user",
     }
 
     pr_name = product_name_mapping.get(product_type, "unknown")
