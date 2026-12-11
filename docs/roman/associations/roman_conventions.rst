@@ -31,8 +31,8 @@ follows::
 where:
 
   * ``output_file_root``: Required prefix for the association file name,
-    typically the program root (for example ``r00991``). Override with
-    ``--output-file-root``.
+    typically the program root (for example ``r00991``). Set with
+    ``--output-file-root`` (required).
   * ``data_release_id``: Data release identifier (default ``p`` for prompt;
     e.g. ``dr01`` for a numbered release). Override with
     ``--data-release-id``.
