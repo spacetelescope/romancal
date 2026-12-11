@@ -13,6 +13,15 @@ from photutils.segmentation import SourceCatalog
 
 from romancal.source_catalog._wcs_utils import pixel_area_at
 
+# photutils 3.2 renamed the SourceCatalog sky centroid errors from "ra"
+# and "dec" to "lon" and "lat" and deprecated the old names. Use the
+# names that the installed photutils provides. This check can be removed
+# when photutils>=3.2 is required.
+if hasattr(SourceCatalog, "sky_centroid_lon_err"):
+    _SKY_LON, _SKY_LAT = "lon", "lat"
+else:
+    _SKY_LON, _SKY_LAT = "ra", "dec"
+
 
 class SegmentCatalog:
     """
@@ -84,10 +93,10 @@ class SegmentCatalog:
         "y_centroid_win_err": ("y_centroid_win_err",),
         "sky_centroid": ("ra_centroid", "dec_centroid"),
         "sky_centroid_win": ("ra_centroid_win", "dec_centroid_win"),
-        "sky_centroid_ra_err": ("ra_centroid_err",),
-        "sky_centroid_dec_err": ("dec_centroid_err",),
-        "sky_centroid_win_ra_err": ("ra_centroid_win_err",),
-        "sky_centroid_win_dec_err": ("dec_centroid_win_err",),
+        f"sky_centroid_{_SKY_LON}_err": ("ra_centroid_err",),
+        f"sky_centroid_{_SKY_LAT}_err": ("dec_centroid_err",),
+        f"sky_centroid_win_{_SKY_LON}_err": ("ra_centroid_win_err",),
+        f"sky_centroid_win_{_SKY_LAT}_err": ("dec_centroid_win_err",),
         "bbox_xmin": ("bbox_xmin",),
         "bbox_xmax": ("bbox_xmax",),
         "bbox_ymin": ("bbox_ymin",),
