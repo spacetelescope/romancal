@@ -16,9 +16,9 @@ naming conventions below:
 * :ref:`skycell_asn` — single-band, skycell-based Level 3 associations
 * :ref:`multiband_asn` — multi-filter associations per skycell
 
-Associations that group the 18 WFI detectors for exposure-level processing are
-produced by SDP and are not controlled by ``romancal``; their naming is outside
-the scope of this page.
+Associations that group the 18 WFI detectors for exposure-level processing 
+can be created with :ref:`asn_from_list <asn-from-list>`, which is a
+general-purpose association generator.
 
 Skycell associations
 --------------------
@@ -27,12 +27,13 @@ Skycell associations
 data release ID, product type, skycell, and filter. The association file name
 follows::
 
-  rPPPPP_<data_release_id>_<product_type>_<skycell>_<filter>_asn.json
+  <output_file_root>_<data_release_id>_<product_type>_<skycell>_<filter>_asn.json
 
 where:
 
-  * ``r``: All Roman-related products begin with ``r``
-  * ``PPPPP``: 5-digit program number
+  * ``output_file_root``: Required prefix for the association file name,
+    typically the program root (for example ``r00991``). Override with
+    ``--output-file-root``.
   * ``data_release_id``: Data release identifier (default ``p`` for prompt;
     e.g. ``dr01`` for a numbered release). Override with
     ``--data-release-id``.
@@ -43,8 +44,6 @@ where:
       and visit IDs (for example ``v01001001003001``)
     * ``pass`` → ``p`` followed by execution plan and pass IDs
     * ``full`` → ``full``
-    * ``daily`` → ``d`` followed by execution plan, pass, and segment IDs
-    * ``user`` → ``user``
 
   * ``skycell``: Skycell name on the celestial sphere (for example
     ``270p65x48y69``)
@@ -128,9 +127,8 @@ A compact regular expression for these names is::
 
   r[0-9]{19}_[0-9]{4}_wfi[0-9]{2}(?:_f[0-9]+)?_[A-Za-z0-9]+\.asdf
 
-Examples::
+Example::
 
-  r0000101001001001001_0001_wfi01_uncal.asdf
   r0105502001001008001_0069_wfi11_f146_cal.asdf
 
 Intermediate optional step suffixes are listed under
@@ -144,19 +142,18 @@ one of:
 
 * Skycell (single-band)::
 
-    r[0-9]{5}_.+_.+_.+_f[0-9]+_asn\.json
+  Example::
+
+    r00991_p_v01001001003001_270p65x48y69_f158_asn.json
 
 * Multiband (no filter token)::
+  
+  Example::
 
-    r[0-9]{5}_.+_.+_.+_asn\.json
+    r00001_p_full_270p65x48y69_asn.json
 
   where the final underscore-delimited field before ``_asn.json`` is a skycell
   id rather than a filter.
-
-Examples::
-
-  r00991_p_v01001001003001_270p65x48y69_f158_asn.json
-  r00001_p_full_270p65x48y69_asn.json
 
 Level 3 / mosaic coadd products
 -------------------------------
@@ -168,10 +165,6 @@ Resampled skycell products from high-level processing typically look like::
 Example::
 
   r00001_p_full_270p65x48y69_f184_coadd.asdf
-
-A compact regular expression is::
-
-  r[0-9]{5}_.+_.+_.+_f[0-9]+_coadd\.asdf
 
 Related documentation
 =====================
