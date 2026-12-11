@@ -16,7 +16,7 @@ naming conventions below:
 * :ref:`skycell_asn` — single-band, skycell-based Level 3 associations
 * :ref:`multiband_asn` — multi-filter associations per skycell
 
-Associations that group the 18 WFI detectors for exposure-level processing 
+Associations that group the 18 WFI detectors for exposure-level processing
 can be created with :ref:`asn_from_list <asn-from-list>`, which is a
 general-purpose association generator.
 
@@ -147,7 +147,7 @@ one of:
     r00991_p_v01001001003001_270p65x48y69_f158_asn.json
 
 * Multiband (no filter token)::
-  
+
   Example::
 
     r00001_p_full_270p65x48y69_asn.json
