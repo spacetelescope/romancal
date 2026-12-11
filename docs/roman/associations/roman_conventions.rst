@@ -16,9 +16,8 @@ naming conventions below:
 * :ref:`skycell_asn` — single-band, skycell-based Level 3 associations
 * :ref:`multiband_asn` — multi-filter associations per skycell
 
-Associations that group the 18 WFI detectors for exposure-level processing
-can be created with :ref:`asn_from_list <asn-from-list>`, which is a
-general-purpose association generator.
+:ref:`asn_from_list <asn-from-list>` is a general-purpose tool for building
+an association by hand from any list of files.
 
 Skycell associations
 --------------------
@@ -116,16 +115,16 @@ Exposure-level (Level 1 / Level 2) products
 
 Calibrated and uncalibrated detector products use ASDF and follow::
 
-  rPPPPPCCAAASSSOOOVVV_eeee_wfiDD[_<filter>]_<prodType>.asdf
+  rPPPPPCCAAASSSOOOVVV_eeee_wfiDD_<filter>_<prodType>.asdf
 
 where ``PPPPPCCAAASSSOOOVVV`` is the 19-digit visit identifier, ``eeee`` is the
-exposure number, ``wfiDD`` is the detector (``wfi01`` … ``wfi18``), the optional
-``filter`` token is the optical element in lower case (for example ``f146``),
-and ``prodType`` is the product suffix (for example ``uncal`` or ``cal``).
+exposure number, ``wfiDD`` is the detector (``wfi01`` … ``wfi18``),
+``filter`` is the optical element in lower case (for example ``f146``), and
+``prodType`` is the product suffix (for example ``uncal`` or ``cal``).
 
 A compact regular expression for these names is::
 
-  r[0-9]{19}_[0-9]{4}_wfi[0-9]{2}(?:_f[0-9]+)?_[A-Za-z0-9]+\.asdf
+  r[0-9]{19}_[0-9]{4}_wfi[0-9]{2}_[a-z0-9]+_[A-Za-z0-9]+\.asdf
 
 Example::
 
