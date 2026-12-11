@@ -140,13 +140,13 @@ Association files
 Association JSON files produced by ``romancal`` end in ``_asn.json`` and match
 one of:
 
-* Skycell (single-band)::
+* Skycell (single-band):
 
   Example::
 
     r00991_p_v01001001003001_270p65x48y69_f158_asn.json
 
-* Multiband (no filter token)::
+* Multiband (no filter token):
 
   Example::
 
