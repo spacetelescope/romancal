@@ -18,6 +18,7 @@ from romancal.multiband_catalog._multiband_catalog import (
     match_recovered_sources,
     multiband_catalog,
 )
+from romancal.source_catalog._cal_logs import CatalogLogMixin
 from romancal.source_catalog._utils import get_ee_spline
 from romancal.stpipe import RomanStep
 
@@ -30,7 +31,7 @@ log = logging.getLogger(__name__)
 log.setLevel(logging.DEBUG)
 
 
-class MultibandCatalogStep(RomanStep):
+class MultibandCatalogStep(CatalogLogMixin, RomanStep):
     """
     Create a multiband catalog of sources including photometry and basic
     shape measurements.
@@ -76,6 +77,7 @@ class MultibandCatalogStep(RomanStep):
         return super().save_model(model, **kwargs)
 
     def process(self, dataset):
+        self._log_start = len(self.log_records)
         # All input MosaicImages in the ModelLibrary are assumed to have
         # the same shape and be pixel aligned.
         library = open_dataset(

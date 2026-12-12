@@ -1,0 +1,2 @@
+Record only the catalog step's logs in ``meta.cal_logs`` of source-catalog
+and segmentation products (including multiband, forced, and time-domain).
