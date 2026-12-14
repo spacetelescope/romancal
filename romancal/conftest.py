@@ -326,33 +326,6 @@ def ignore_parquet_metadata_paths(ignore_metadata_paths):
     ]
 
 
-def pytest_addoption(parser):
-    """
-    These pytest hooks allow us to mark tests and run the marked tests with
-    specific command line options.
-    """
-    # Add option to use big data sets
-    parser.addoption(
-        "--bigdata", action="store_true", help="use big data sets (intranet)"
-    )
-
-    # Choose to test under dev or stable
-    parser.addoption("--env", default="dev", help="specify what environment to test")
-
-    # Data file input/output source/destination customization.
-    parser.addini(
-        "inputs_root",
-        "Root dir (or data repository name) for test input files.",
-        default=None,
-    )
-
-    parser.addini(
-        "results_root",
-        "Root dir (or data repository name) for test result/output files.",
-        default=None,
-    )
-
-
 def pytest_runtest_setup(item):
     if "bigdata" in item.keywords and not item.config.getvalue("bigdata"):
         pytest.skip("need --bigdata option to run")
