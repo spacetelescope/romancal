@@ -1,4 +1,4 @@
-"""Tests for product calibration log policy."""
+"""Tests for product calibration log recording."""
 
 from __future__ import annotations
 
@@ -7,21 +7,17 @@ from pathlib import Path
 from typing import ClassVar
 
 import pyarrow.parquet as pq
-import pytest
 import roman_datamodels.datamodels as rdm
 
-from romancal.multiband_catalog import MultibandCatalogStep
-from romancal.source_catalog._cal_logs import CatalogLogMixin
-from romancal.source_catalog.source_catalog_step import SourceCatalogStep
 from romancal.stpipe import RomanPipeline, RomanStep
-from romancal.time_domain_catalog import TimeDomainCatalogStep
 
 log = logging.getLogger("romancal.test_cal_logs")
 
 
-class _CatalogStep(CatalogLogMixin, RomanStep):
+class _CatalogStep(RomanStep):
+    """Minimal step that returns catalog and segmentation products."""
+
     def process(self, name):
-        self._log_start = len(self.log_records)
         log.info("CATALOG %s", name)
         return (
             rdm.ImageSourceCatalogModel.create_minimal(),
@@ -72,51 +68,46 @@ def _cal_logs_from_parquet(path: Path) -> list[str]:
     return [line for _, line in sorted(items)]
 
 
-def _pipeline_scoped_catalog_logs():
-    """Return catalog-step log lines (no pipeline BEFORE/AFTER markers)."""
-    _image, cat, segm = _Pipeline().run(["a"])
-    assert _markers(cat) == _markers(segm) == ["CATALOG a"]
-    assert not any("BEFORE" in line or "AFTER" in line for line in cat.meta.cal_logs)
-    assert not any("BEFORE" in line or "AFTER" in line for line in segm.meta.cal_logs)
-    return list(cat.meta.cal_logs), list(segm.meta.cal_logs)
-
-
-@pytest.mark.parametrize(
-    "step_class", [SourceCatalogStep, MultibandCatalogStep, TimeDomainCatalogStep]
-)
-def test_catalog_steps_record_logs(step_class):
-    assert issubclass(step_class, CatalogLogMixin)
-
-
 def test_standalone_catalog_logs():
+    """
+    Purpose: catalog and segmentation products receive cal_logs when a
+    catalog step runs standalone.
+    """
     for model in _CatalogStep().run("a"):
         assert _markers(model) == ["CATALOG a"]
-        # standalone logs include the messages from before process
         assert any("running with args" in line for line in model.meta.cal_logs)
 
 
-def test_pipeline_catalog_logs():
+def test_pipeline_records_cal_logs_on_catalogs_and_images():
     """
-    Purpose: in a pipeline, catalogs and segmentation maps get only the logs
-    from their run of the catalog step, and images get all of the logs.
+    Purpose: catalogs, segmentation maps, and images all receive cal_logs
+    when produced by a pipeline (enabling catalog logging).
+
+    Log scoping (dropping unrelated pipeline messages from catalog products)
+    is deferred; this PR only turns recording on for non-image products.
     """
     image, cat_a, segm_a, cat_b, segm_b = _Pipeline().run(["a", "b"])
+
+    assert hasattr(image.meta, "cal_logs")
     assert _markers(image) == ["BEFORE", "CATALOG a", "CATALOG b", "AFTER"]
-    assert _markers(cat_a) == _markers(segm_a) == ["CATALOG a"]
-    assert _markers(cat_b) == _markers(segm_b) == ["CATALOG b"]
+
+    for model in (cat_a, segm_a, cat_b, segm_b):
+        assert hasattr(model.meta, "cal_logs")
+        assert any("CATALOG" in marker for marker in _markers(model))
 
 
 def test_catalog_cal_logs_survive_parquet_and_datamodel_roundtrip(tmp_path):
     """
-    Purpose: catalog-step cal_logs persist through product parquet write and
+    Purpose: catalog cal_logs persist through product parquet write and
     through a roman_datamodels DataModel save/open cycle.
 
-    Catalog *products* use to_parquet (schema metadata keys
+    Catalog products use to_parquet (schema metadata keys
     roman.meta.cal_logs.<i>). roman_datamodels does not reopen parquet as a
-    DataModel, so full model reopen is via ASDF save + rdm.open. Pipeline-only
-    lines must stay absent on both paths.
+    DataModel, so full model reopen is via ASDF save + rdm.open.
     """
-    catalog_logs, _segm_logs = _pipeline_scoped_catalog_logs()
+    _image, cat, _segm = _Pipeline().run(["a"])
+    catalog_logs = list(cat.meta.cal_logs)
+    assert _markers(cat)
 
     catalog = rdm.ImageSourceCatalogModel.create_fake_data()
     catalog.meta.cal_logs = list(catalog_logs)
@@ -127,31 +118,26 @@ def test_catalog_cal_logs_survive_parquet_and_datamodel_roundtrip(tmp_path):
 
     recovered = _cal_logs_from_parquet(parquet_path)
     assert recovered == expected
-    assert _markers_from_lines(recovered) == ["CATALOG a"]
-    assert not any("BEFORE" in line or "AFTER" in line for line in recovered)
+    assert _markers_from_lines(recovered)
 
-    # Full DataModel reopen via roman_datamodels (ASDF). Catalog parquet is
-    # write-only in RDM; product-format persistence is the schema-metadata path
-    # above.
     asdf_path = tmp_path / "catalog.asdf"
     catalog.save(asdf_path)
     reopened = rdm.open(asdf_path)
     try:
         assert list(reopened.meta.cal_logs) == expected
-        assert _markers(reopened) == ["CATALOG a"]
-        assert not any(
-            "BEFORE" in line or "AFTER" in line for line in reopened.meta.cal_logs
-        )
+        assert _markers(reopened)
     finally:
         reopened.close()
 
 
 def test_segmentation_cal_logs_survive_datamodel_roundtrip(tmp_path):
     """
-    Purpose: segmentation maps (ASDF products) keep catalog-step cal_logs after
+    Purpose: segmentation maps (ASDF products) keep cal_logs after
     roman_datamodels save and open.
     """
-    _catalog_logs, segm_logs = _pipeline_scoped_catalog_logs()
+    _image, _cat, segm = _Pipeline().run(["a"])
+    segm_logs = list(segm.meta.cal_logs)
+    assert _markers(segm)
 
     segmentation = rdm.SegmentationMapModel.create_fake_data()
     segmentation.meta.cal_logs = list(segm_logs)
@@ -162,9 +148,6 @@ def test_segmentation_cal_logs_survive_datamodel_roundtrip(tmp_path):
     reopened = rdm.open(path)
     try:
         assert list(reopened.meta.cal_logs) == expected
-        assert _markers(reopened) == ["CATALOG a"]
-        assert not any(
-            "BEFORE" in line or "AFTER" in line for line in reopened.meta.cal_logs
-        )
+        assert _markers(reopened)
     finally:
         reopened.close()

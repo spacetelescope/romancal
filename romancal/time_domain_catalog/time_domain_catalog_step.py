@@ -11,7 +11,6 @@ import numpy as np
 from roman_datamodels import datamodels
 
 from romancal.datamodels.fileio import open_dataset
-from romancal.source_catalog._cal_logs import CatalogLogMixin
 from romancal.source_catalog._calibrate import (
     convert_to_flux_density,
     make_catalog_model,
@@ -39,7 +38,7 @@ __all__ = ["TimeDomainCatalogStep"]
 log = logging.getLogger(__name__)
 
 
-class TimeDomainCatalogStep(CatalogLogMixin, RomanStep):
+class TimeDomainCatalogStep(RomanStep):
     """
     Measure PSF and aperture photometry of an image at the positions of
     sources in input catalogs.
@@ -102,7 +101,6 @@ class TimeDomainCatalogStep(CatalogLogMixin, RomanStep):
         return super().save_model(model, **kwargs)
 
     def process(self, dataset):
-        self._log_start = len(self.log_records)
         input_model = open_dataset(dataset, update_version=self.update_version)
         if not isinstance(input_model, datamodels.ImageModel):
             raise TypeError("TimeDomainCatalogStep requires an ImageModel.")

@@ -16,7 +16,6 @@ from roman_datamodels import datamodels
 from roman_datamodels.datamodels import ImageModel
 
 from romancal.datamodels.fileio import open_dataset
-from romancal.source_catalog._cal_logs import CatalogLogMixin
 from romancal.source_catalog._calibrate import (
     DEFAULT_FLUX_UNIT,
     make_catalog_model,
@@ -48,7 +47,7 @@ log = logging.getLogger(__name__)
 _MIN_ERR_FRACTION = 0.03
 
 
-class SourceCatalogStep(CatalogLogMixin, RomanStep):
+class SourceCatalogStep(RomanStep):
     """
     Create a catalog of sources including photometry and basic shape
     measurements.
@@ -338,7 +337,6 @@ class SourceCatalogStep(CatalogLogMixin, RomanStep):
         )
 
     def process(self, dataset):
-        self._log_start = len(self.log_records)
         input_model = open_dataset(dataset, update_version=self.update_version)
 
         # Define a boolean mask for pixels to be excluded
