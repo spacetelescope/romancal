@@ -6,6 +6,12 @@ from roman_datamodels.datamodels import ImageModel, RampModel, ScienceRawModel
 
 __all__ = ["update_model_version"]
 
+# Arrays whose schema datatype changed from float32 to float16 (B15+/schema 1.6+).
+_IMAGE_FLOAT16_ARRAYS = ("err", "var_poisson", "var_rnoise", "var_flat")
+# Required ImageModel arrays introduced with the float16 change that cannot be
+# reconstructed from older files.
+_IMAGE_REQUIRED_FLOAT16_ARRAYS = ("chisq", "dumo")
+
 
 class MigrationWarning(UserWarning):
     """A potentially incorrect migration was performed"""
@@ -48,7 +54,7 @@ def update_model_version(model, *, close_on_update=False):
 
     # old files (<B21) lack HGA_move
     if isinstance(
-        model, (ImageModel, ScienceRawModel)
+        model, (ImageModel, RampModel, ScienceRawModel)
     ) and "hga_move" not in model.meta.get("exposure", "hga_move"):
         warnings.warn(
             "Migration is adding keyword hga_move to the exposure "
@@ -79,10 +85,50 @@ def update_model_version(model, *, close_on_update=False):
 
     # old files (<B24) lack wfi_acm_z_defocus_size
     if (
-        isinstance(model, (ImageModel, ScienceRawModel))
+        isinstance(model, (ImageModel, RampModel, ScienceRawModel))
         and "wfi_acm_z_defocus_size" not in model.meta.visit
     ):
         updated_model.meta.visit.wfi_acm_z_defocus_size = None
+
+    # old ramp files may lack meta.cal_step (required in newer schemas)
+    if isinstance(model, RampModel):
+        if "cal_step" not in updated_model.meta:
+            warnings.warn(
+                "Migration is adding meta.cal_step with all steps set to INCOMPLETE.",
+                MigrationWarning,
+                stacklevel=2,
+            )
+            updated_model.meta.cal_step = {}
+        required_steps = updated_model.schema_info("required")["roman"]["meta"][
+            "cal_step"
+        ]["required"].info
+        for step_name in required_steps:
+            if step_name not in updated_model.meta.cal_step:
+                updated_model.meta.cal_step[step_name] = "INCOMPLETE"
+
+    # old ImageModel files store err/variance as float32; newer schemas require float16
+    if isinstance(model, ImageModel):
+        cast_names = []
+        for name in _IMAGE_FLOAT16_ARRAYS:
+            if name in updated_model and updated_model[name].dtype != np.float16:
+                updated_model[name] = np.asarray(updated_model[name], dtype=np.float16)
+                cast_names.append(name)
+        if cast_names:
+            warnings.warn(
+                "Migration is casting arrays to float16: " + ", ".join(cast_names),
+                MigrationWarning,
+                stacklevel=2,
+            )
+
+        shape = updated_model.data.shape
+        for name in _IMAGE_REQUIRED_FLOAT16_ARRAYS:
+            if name not in updated_model:
+                warnings.warn(
+                    f"Migration is adding an empty {name} array.",
+                    MigrationWarning,
+                    stacklevel=2,
+                )
+                updated_model[name] = np.zeros(shape, dtype=np.float16)
 
     new_ref_files = [
         "darkdecaysignal",
