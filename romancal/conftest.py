@@ -329,8 +329,44 @@ def ignore_parquet_metadata_paths(ignore_metadata_paths):
     ]
 
 
-# --bigdata, --env, inputs_root, results_root, and bigdata skip handling are
-# provided by the ci_watson pytest plugin; do not re-register them here.
+def pytest_addoption(parser):
+    """Register test options used by unit and regression tests.
+
+    ``ci_watson`` may already register ``--bigdata`` / ``--env`` when that
+    package is installed, so those options are added only if missing.
+    ``inputs_root`` / ``results_root`` must be registered here so
+    ``pyproject.toml`` values are valid under ``--strict-config`` even when
+    ``ci_watson`` is not installed (as in this project's CI test extra).
+    """
+    try:
+        parser.addoption(
+            "--bigdata", action="store_true", help="use big data sets (intranet)"
+        )
+    except ValueError:
+        pass
+
+    try:
+        parser.addoption(
+            "--env", default="dev", help="specify what environment to test"
+        )
+    except ValueError:
+        pass
+
+    parser.addini(
+        "inputs_root",
+        "Root dir (or data repository name) for test input files.",
+        default=None,
+    )
+    parser.addini(
+        "results_root",
+        "Root dir (or data repository name) for test result/output files.",
+        default=None,
+    )
+
+
+def pytest_runtest_setup(item):
+    if "bigdata" in item.keywords and not item.config.getvalue("bigdata"):
+        pytest.skip("need --bigdata option to run")
 
 
 @pytest.fixture(scope="module")
