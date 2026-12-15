@@ -356,7 +356,7 @@ class ResampleData(Resample):
         if pixel_area is None or pixel_area == -999999:
             pixel_area = None
         exposure_time = model.meta.exposure.exposure_time
-        if exposure_time is None or exposure_time == -999999:
+        if exposure_time == -999999:
             exposure_time = 1
         if "background" in model.meta:
             level = model.meta.background.level
@@ -436,8 +436,7 @@ class ResampleData(Resample):
         else:
             output_model = datamodels.MosaicModel.create_minimal()
 
-        # copy over asn information; leave blank when unknown rather than "?"
-        output_model.meta.association.name = self.input_models.asn.get("table_name", "")
+        output_model.meta.association.name = self.input_models.asn.get("table_name", "?")
 
         # resample parameters
         output_model.meta.resample.good_bits = self.good_bits
