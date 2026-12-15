@@ -436,7 +436,9 @@ class ResampleData(Resample):
         else:
             output_model = datamodels.MosaicModel.create_minimal()
 
-        output_model.meta.association.name = self.input_models.asn.get("table_name", "?")
+        output_model.meta.association.name = self.input_models.asn.get(
+            "table_name", "?"
+        )
 
         # resample parameters
         output_model.meta.resample.good_bits = self.good_bits
