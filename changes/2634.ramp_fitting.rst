@@ -1,0 +1,1 @@
+Set ``meta.wcs`` to None on the ramp fit output so intermediate products saved before ``assign_wcs`` pass schema validation.
