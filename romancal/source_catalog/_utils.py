@@ -33,48 +33,10 @@ def get_pixel_area_sr(model):
         and "pixel_area" in model.meta.photometry
         and model.meta.photometry.pixel_area is not None
         and model.meta.photometry.pixel_area > 0
-        and model.meta.photometry.pixel_area != -999999
     ):
         return float(model.meta.photometry.pixel_area)
 
     return estimate_pixel_area_sr_from_wcs(model.meta.wcs, model.data.shape)
-
-
-def copy_mosaic_meta(model, cat_model):
-    # Prefer values from the input product when present. Do not invent fake
-    # version/survey strings (see issue #2199 / RCAL-1335).
-    cat_model.meta.prd_version = model.meta.get("prd_version") or ""
-    cat_model.meta.sdf_software_version = model.meta.get("sdf_software_version") or ""
-    cat_model.meta.basic.time_first_mjd = model.meta.coadd_info.time_first.mjd
-    cat_model.meta.basic.time_last_mjd = model.meta.coadd_info.time_last.mjd
-    cat_model.meta.basic.time_mean_mjd = model.meta.coadd_info.time_mean.mjd
-    cat_model.meta.basic.max_exposure_time = model.meta.coadd_info.get(
-        "max_exposure_time", np.nan
-    )
-    cat_model.meta.basic.mean_exposure_time = model.meta.coadd_info.exposure_time
-    cat_model.meta.basic.visit = model.meta.observation.visit
-    cat_model.meta.basic.segment = model.meta.observation.segment
-    cat_model.meta.basic["pass"] = model.meta.observation["pass"]
-    cat_model.meta.basic.program = model.meta.observation.program
-    # Survey is often unknown for simulated data; leave blank rather than "?".
-    survey = model.meta.get("survey")
-    if survey in (None, "?"):
-        survey = ""
-    cat_model.meta.basic.survey = survey
-
-    # TODO handle optical element with multiple values
-    cat_model.meta.basic.optical_element = model.meta.instrument.optical_element
-
-    cat_model.meta.basic.instrument = "WFI"
-    cat_model.meta.basic.location_name = model.meta.wcsinfo.skycell_name
-    cat_model.meta.basic.product_type = model.meta.product_type
-
-    # Photometry may be unknown for mosaic catalogs; null is preferred over
-    # sentinel values such as -999999.
-    cat_model.meta.photometry.conversion_megajanskys = None
-    cat_model.meta.photometry.conversion_megajanskys_uncertainty = None
-    cat_model.meta.photometry.pixel_area = None
-    return cat_model
 
 
 def get_ee_spline(input_model, apcorr_file):

@@ -154,8 +154,7 @@ def test_inject_sources(image_model, mosaic_model):
 
         data_orig = si_model.copy()
 
-        # Use galsim PSFs in unit tests so CRDS ePSF lookup is not required.
-        si_model = inject_sources(si_model, cat, seed=RNG_SEED, psftype="galsim")
+        si_model = inject_sources(si_model, cat, seed=RNG_SEED)
 
         # Ensure that sources were actually injected
         for x_val, y_val in zip(XPOS_IDX, YPOS_IDX, strict=False):
