@@ -97,7 +97,9 @@ class LinearityStep(RomanStep):
 
         # Check for valid reference files
         if self.lin_name == "N/A" or self.ilin_name == "N/A" or self.sat_name == "N/A":
-            log.warning("No LINEARITY, INVERSELINEARITY, or SATURATION reference file found")
+            log.warning(
+                "No LINEARITY, INVERSELINEARITY, or SATURATION reference file found"
+            )
             log.warning("Linearity step will be skipped")
             input_model.meta.cal_step["linearity"] = "SKIPPED"
             return input_model
