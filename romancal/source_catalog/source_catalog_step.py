@@ -538,7 +538,6 @@ class SourceCatalogStep(RomanStep):
 
         return cat_model, segmentation_model
 
-
     def _attach_skyvals_if_enabled(self, input_model, segmentation_model, mask):
         if not (
             isinstance(input_model, datamodels.ImageModel) and self.compute_skyvals
