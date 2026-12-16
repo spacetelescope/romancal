@@ -79,6 +79,7 @@ class LinearityStep(RomanStep):
         "linearity",
         "inverselinearity",
         "integralnonlinearity",
+        "saturation",
     ]
 
     def process(self, dataset):
@@ -88,13 +89,15 @@ class LinearityStep(RomanStep):
         self.lin_name = self.get_reference_file(input_model, "linearity")
         self.ilin_name = self.get_reference_file(input_model, "inverselinearity")
         self.inl_name = self.get_reference_file(input_model, "integralnonlinearity")
+        self.sat_name = self.get_reference_file(input_model, "saturation")
         log.info("Using LINEARITY reference file: %s", self.lin_name)
         log.info("Using INVERSELINEARITY reference file: %s", self.ilin_name)
         log.info("Using INTEGRALNONLINEARITY reference file: %s", self.inl_name)
+        log.info("Using SATURATION reference file: %s", self.sat_name)
 
         # Check for valid reference files
-        if self.lin_name == "N/A" or self.ilin_name == "N/A":
-            log.warning("No LINEARITY or INVERSELINEARITY reference file found")
+        if self.lin_name == "N/A" or self.ilin_name == "N/A" or self.sat_name == "N/A":
+            log.warning("No LINEARITY, INVERSELINEARITY, or SATURATION reference file found")
             log.warning("Linearity step will be skipped")
             input_model.meta.cal_step["linearity"] = "SKIPPED"
             return input_model
@@ -110,6 +113,7 @@ class LinearityStep(RomanStep):
         with (
             rdd.LinearityRefModel(self.lin_name, memmap=False) as lin_model,
             rdd.InverselinearityRefModel(self.ilin_name, memmap=False) as ilin_model,
+            rdd.SaturationRefModel(self.sat_name, memmap=False) as sat_model,
         ):
             lin_coeffs = lin_model.coeffs
             lin_dq = lin_model.dq
@@ -133,6 +137,7 @@ class LinearityStep(RomanStep):
                 ilin_coeffs=ilin_coeffs,
                 additional_correction=inl_correction,
                 read_pattern=read_pattern,
+                satval=sat_model.data,
             )
 
             input_model.data = new_data[0, :, :, :]
