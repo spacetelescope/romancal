@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+import roman_datamodels.datamodels as rdm
 from roman_datamodels.dqflags import group, pixel
 
 from romancal.ramp_fitting import RampFitStep
@@ -209,6 +210,26 @@ def test_record_jumps_disabled():
     )
 
     assert "jump_indices" not in m_image
+
+
+def test_save_results(tmp_path):
+    """RampFitStep with save_results=True writes a rampfit file with meta.wcs None.
+
+    The image schema requires meta.wcs, but assign_wcs only fills it in later.
+    """
+    model, m_gain, m_rnoise, m_dark = make_data(SIMPLE_RESULTANTS, 1, 0.01, False)
+    model.meta.filename = "test_uncal.asdf"
+
+    RampFitStep.call(
+        model,
+        override_gain=m_gain,
+        override_readnoise=m_rnoise,
+        save_results=True,
+        output_dir=str(tmp_path),
+    )
+
+    with rdm.open(tmp_path / "test_rampfit.asdf") as saved:
+        assert saved.meta.wcs is None
 
 
 def test_uniformweighting():

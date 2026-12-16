@@ -476,6 +476,8 @@ def _create_image_model(input_model, image_info, include_var_rnoise=False):
         "conversion_megajanskys_uncertainty": -999999,
         "pixel_area": -999999,
     }
+    # Required by the schema; assign_wcs fills it in later.
+    im.meta.wcs = None
     im.amp33 = input_model.amp33.copy()
     im.border_ref_pix_left = input_model.border_ref_pix_left.copy()
     im.border_ref_pix_right = input_model.border_ref_pix_right.copy()
