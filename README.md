@@ -155,10 +155,8 @@ the recommended method for reading and writing Roman Telescope data files in Pyt
 
 ## Citing `romancal`
 
-If you use `romancal` in your research, please cite it using the metadata in [`CITATION.cff`](CITATION.cff)
-(GitHub's "Cite this repository" button in the sidebar provides APA and BibTeX formats).
-The DOI [10.5281/zenodo.16877335](https://doi.org/10.5281/zenodo.16877335) refers to all versions and always resolves to the latest release;
-version-specific DOIs are listed on the Zenodo record.
+If you use `romancal` in your research, please cite it according to the information in [`CITATION.cff`](CITATION.cff) .
+The DOI [10.5281/zenodo.16877335](https://doi.org/10.5281/zenodo.16877335) refers to all versions of romancal; version-specific DOIs are also available in the zenodo record.
 
 ## Code Contributions
 
