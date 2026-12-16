@@ -21,6 +21,7 @@
 [![tests](https://github.com/spacetelescope/romancal/actions/workflows/tests.yml/badge.svg)](https://github.com/spacetelescope/romancal/actions/workflows/tests.yml)
 [![readthedocs](https://readthedocs.org/projects/roman-pipeline/badge/?version=latest)](https://roman-pipeline.readthedocs.io/en/latest/?badge=latest)
 [![codecov](https://codecov.io/gh/spacetelescope/romancal/branch/main/graph/badge.svg?token=Utf5Zs9g7z)](https://codecov.io/gh/spacetelescope/romancal)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.16877335.svg)](https://doi.org/10.5281/zenodo.16877335)
 
 This package (`romancal`) processes uncalibrated data from the [Nancy Grace Roman Space Telescope (Roman)](https://science.nasa.gov/mission/roman-space-telescope/).
 The pipeline performs a series of calibration steps that result in standard data products usable for science.
@@ -39,6 +40,7 @@ Detailed explanations of specific calibration stages, reference files, and pipel
     - [Option: Install Exact Operational Environment](#option-install-exact-operational-environment)
   - [2. Set up the Calibration Reference Data System (CRDS)](#2-set-up-the-calibration-reference-data-system-crds)
   - [3. Run the Pipeline](#3-run-the-pipeline)
+- [Citing `romancal`](#citing-romancal)
 - [Code Contributions](#code-contributions)
 - [DMS Operational Build Versions](#dms-operational-build-versions)
 
@@ -150,6 +152,11 @@ either [from the command line with `strun`](https://roman-pipeline.readthedocs.i
 or from Python with [pipeline and step functions and classes in the `romancal` package](https://roman-pipeline.readthedocs.io/en/latest/roman/pipeline_run.html#from-the-python-prompt).
 Additionally, the `romancal` package provides [Roman Telescope datamodel classes](https://roman-pipeline.readthedocs.io/en/latest/roman/datamodels/models.html#about-datamodels),
 the recommended method for reading and writing Roman Telescope data files in Python.
+
+## Citing `romancal`
+
+If you use `romancal` in your research, please cite it according to the information in [`CITATION.cff`](CITATION.cff).
+The DOI [10.5281/zenodo.16877335](https://doi.org/10.5281/zenodo.16877335) refers to all versions of romancal; version-specific DOIs are also available in the zenodo record.
 
 ## Code Contributions
 
