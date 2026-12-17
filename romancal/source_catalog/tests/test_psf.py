@@ -14,10 +14,14 @@ from astropy.stats import mad_std
 from astropy.table import QTable
 from astropy.time import Time
 from numpy.testing import assert_allclose
-from photutils.datasets import make_model_image
 from photutils.psf import GriddedPSFModel, ImagePSF
 from roman_datamodels.datamodels import EpsfRefModel, ImageModel, MosaicModel
 from stpipe.crds_client import get_multiple_reference_paths
+
+try:
+    from photutils.simulation import make_model_image
+except ImportError:  # photutils < 3.2
+    from photutils.datasets import make_model_image
 
 from romancal.source_catalog._calibrate import open_psf_model
 from romancal.source_catalog._wcs_utils import pixel_area_from_wcs
