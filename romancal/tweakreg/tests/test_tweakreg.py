@@ -560,7 +560,7 @@ def test_tweakreg_logs_selected_catalog_file(tweakreg_image, caplog):
     img = tweakreg_image()
     expected_catalog_path = img.meta.source_catalog.tweakreg_catalog_name
 
-    with caplog.at_level("INFO"):
+    with caplog.at_level("INFO", logger="romancal.tweakreg.tweakreg_step"):
         TweakRegStep().get_tweakreg_catalog(img.meta.source_catalog, img)
 
     assert (

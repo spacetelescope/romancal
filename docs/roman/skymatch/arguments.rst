@@ -8,7 +8,7 @@ The ``skymatch`` step uses the following optional arguments:
 
 ``skymethod`` (str, default='match')
   The sky computation algorithm to be used.
-  Allowed values: `local`, `global`, `match`, `global+match`
+  Allowed values: `local`, `global`, `match`, `global+match`, `offset_file`
 
 ``match_down`` (boolean, default=True)
   Specifies whether the sky *differences* should be subtracted from images with
@@ -66,3 +66,12 @@ The ``skymatch`` step uses the following optional arguments:
   Bin width, in sigma, used to sample the distribution of pixel
   values in order to compute the sky background using statistics
   that require binning, such as `mode` and `midpt`.
+
+``offset_file`` (str, default='')
+  Path to a parquet table of per-exposure sky levels (``filename``, ``level``).
+  Used only when ``skymethod='offset_file'``. Alternatively the top-level ASN
+  field ``skymatch_offset_file`` may supply the path (resolved relative to the
+  ASN directory via ``ModelLibrary`` member rules). Step ``offset_file`` is
+  used as given. If ``skymethod`` is not ``offset_file``, this argument is
+  ignored. Writing products with ``meta.background.method = offset_file``
+  requires a RAD schema update (see rad issue 965).
