@@ -115,9 +115,6 @@ class RomanStep(Step):
 
         model.meta.calibration_software_version = importlib.metadata.version("romancal")
 
-        # Record calibration logs on every product model (images, mosaics,
-        # catalogs, segmentation maps, etc.). Scoping which pipeline messages
-        # belong on a given product is handled elsewhere (e.g. ELP).
         model.meta.cal_logs = list(self.log_records)
 
         if isinstance(model, ImageModel | MosaicModel):

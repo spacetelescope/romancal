@@ -330,33 +330,25 @@ def ignore_parquet_metadata_paths(ignore_metadata_paths):
 
 
 def pytest_addoption(parser):
-    """Register test options used by unit and regression tests.
-
-    ``ci_watson`` may already register ``--bigdata`` / ``--env`` when that
-    package is installed, so those options are added only if missing.
-    ``inputs_root`` / ``results_root`` must be registered here so
-    ``pyproject.toml`` values are valid under ``--strict-config`` even when
-    ``ci_watson`` is not installed (as in this project's CI test extra).
     """
-    try:
-        parser.addoption(
-            "--bigdata", action="store_true", help="use big data sets (intranet)"
-        )
-    except ValueError:
-        pass
+    These pytest hooks allow us to mark tests and run the marked tests with
+    specific command line options.
+    """
+    # Add option to use big data sets
+    parser.addoption(
+        "--bigdata", action="store_true", help="use big data sets (intranet)"
+    )
 
-    try:
-        parser.addoption(
-            "--env", default="dev", help="specify what environment to test"
-        )
-    except ValueError:
-        pass
+    # Choose to test under dev or stable
+    parser.addoption("--env", default="dev", help="specify what environment to test")
 
+    # Data file input/output source/destination customization.
     parser.addini(
         "inputs_root",
         "Root dir (or data repository name) for test input files.",
         default=None,
     )
+
     parser.addini(
         "results_root",
         "Root dir (or data repository name) for test result/output files.",
