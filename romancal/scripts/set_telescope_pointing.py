@@ -56,6 +56,13 @@ def _main():
         help="Use specified file instead of retrieving the DISTORTION reference from CRDS",
     )
     parser.add_argument(
+        "--override-target-distortion",
+        dest="distortion_target_ref",
+        type=str,
+        default=None,
+        help="Use specified file instead of retrieving the DISTORTION reference for the target aperture from CRDS",
+    )
+    parser.add_argument(
         "-q",
         "--quaternion",
         dest="default_quaternion",
@@ -210,6 +217,7 @@ def _main():
                 bam_ref=args.bam_ref,
                 default_quaternion=args.default_quaternion,
                 distortion_ref=args.distortion_ref,
+                distortion_target_ref=args.distortion_target_ref,
                 service_kwargs=service_kwargs,
                 use_existing_meta=args.use_existing_meta,
                 tolerance=args.tolerance,
