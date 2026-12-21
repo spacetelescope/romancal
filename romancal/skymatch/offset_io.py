@@ -37,6 +37,19 @@ _SUFFIX_RE = re.compile(
 _EXPOSURE_META_KEY = "exposure_meta"
 
 
+def _duplicate_filenames(filenames: Sequence[str]) -> list[str]:
+    """Return unique duplicate normalized exposure keys, preserving first-seen order."""
+    seen: set[str] = set()
+    dupes: list[str] = []
+    for fname in filenames:
+        if fname in seen:
+            if fname not in dupes:
+                dupes.append(fname)
+        else:
+            seen.add(fname)
+    return dupes
+
+
 def normalize_exposure_key(name: str | Path) -> str:
     """
     Normalize an exposure filename/stem for offset table lookup.
@@ -133,6 +146,12 @@ def write_skyval_parquet(
         else:
             exp_coverage.append(None)
 
+    # Duplicate keys would make offset lookup / matching ambiguous.
+    if dupes := _duplicate_filenames(exp_filename):
+        raise ValueError(
+            f"duplicate exposure filename(s) after normalization: {dupes!r}"
+        )
+
     table = vstack(tables, join_type="exact")
     meta = {
         "index": exp_index,
@@ -188,14 +207,33 @@ def load_skyval_parquet(path: str | Path) -> list[dict[str, np.ndarray | float |
         raise ValueError(f"{path_str} conversion_megajanskys must be finite and > 0")
 
     coverage_meta = meta.get("coverage")
+
+    # Reject ambiguous exposure keys (same rule as write_skyval_parquet).
+    if dupes := _duplicate_filenames(filenames):
+        raise ValueError(
+            f"{path_str} duplicate exposure filename(s) in exposure_meta: {dupes!r}"
+        )
+
+    # Sort once by exposure_index, then slice each exposure with searchsorted
+    # so loading is O(n log n) rather than O(n_exp * n_rows).
     exp_idx = np.asarray(table["exposure_index"], dtype=np.int32)
+    order = np.argsort(exp_idx, kind="mergesort")
+    exp_idx_sorted = exp_idx[order]
+    healpix_sorted = np.asarray(table["healpix17"], dtype=np.int64)[order]
+    data_sorted = np.asarray(table["data"], dtype=np.float64)[order]
+    err_sorted = np.asarray(table["err"], dtype=np.float64)[order]
+
+    starts = np.searchsorted(exp_idx_sorted, indices, side="left")
+    ends = np.searchsorted(exp_idx_sorted, indices, side="right")
+
     samples: list[dict[str, np.ndarray | float | str]] = []
-    for i, fname, conv in zip(indices, filenames, convs, strict=True):
-        mask = exp_idx == i
+    for i, fname, conv, start, end in zip(
+        indices, filenames, convs, starts, ends, strict=True
+    ):
         sample: dict[str, np.ndarray | float | str] = {
-            "pixel": np.asarray(table["healpix17"][mask], dtype=np.int64),
-            "value": np.asarray(table["data"][mask], dtype=np.float64),
-            "unc": np.asarray(table["err"][mask], dtype=np.float64),
+            "pixel": healpix_sorted[start:end].copy(),
+            "value": data_sorted[start:end].copy(),
+            "unc": err_sorted[start:end].copy(),
             "filename": fname,
             "conversion_megajanskys": conv,
         }

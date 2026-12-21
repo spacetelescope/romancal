@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import numpy as np
 import pytest
 from astropy.table import Table
@@ -178,6 +180,45 @@ def test_skyval_parquet_concat_roundtrip(tmp_path):
     np.testing.assert_array_equal(samples[1]["pixel"], pix1)
     np.testing.assert_array_equal(samples[0]["coverage"], [10, 11])
     assert "coverage" not in samples[1]
+
+
+def test_write_skyval_rejects_duplicate_filenames(tmp_path):
+    """Purpose: write_skyval_parquet crashes on duplicate normalized filenames."""
+    exposures = [
+        _sample([1, 2], 0.1, name="exp_a_cal.asdf"),
+        _sample([3, 4], 0.2, name="path/exp_a_segm.asdf"),
+    ]
+    with pytest.raises(ValueError, match="duplicate exposure filename"):
+        write_skyval_parquet(tmp_path / "skyvals.parquet", exposures)
+
+
+def test_load_skyval_interleaved_exposure_index(tmp_path):
+    """Purpose: load_skyval_parquet groups rows correctly when indices are unsorted."""
+    table = Table(
+        {
+            "exposure_index": np.array([1, 0, 1, 0], dtype=np.int32),
+            "healpix17": np.array([10, 1, 11, 2], dtype=np.int64),
+            "data": np.array([0.4, 0.1, 0.5, 0.2], dtype=np.float32),
+            "err": np.full(4, 0.01, dtype=np.float32),
+        }
+    )
+    table.meta["exposure_meta"] = json.dumps(
+        {
+            "index": [0, 1],
+            "filename": ["exp_a", "exp_b"],
+            "conversion_megajanskys": [1.0, 2.0],
+        }
+    )
+    path = tmp_path / "interleaved.parquet"
+    table.write(path, format="parquet", overwrite=True)
+
+    samples = load_skyval_parquet(path)
+    assert samples[0]["filename"] == "exp_a"
+    assert samples[1]["filename"] == "exp_b"
+    np.testing.assert_array_equal(samples[0]["pixel"], [1, 2])
+    np.testing.assert_array_equal(samples[1]["pixel"], [10, 11])
+    np.testing.assert_allclose(samples[0]["value"], [0.1, 0.2])
+    np.testing.assert_allclose(samples[1]["value"], [0.4, 0.5])
 
 
 def test_offset_path_from_asn_top_level():
