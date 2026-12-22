@@ -14,6 +14,7 @@
    orientation/index.rst
    pipeline/index.rst
    ramp_fitting/index.rst
+   regtest_flight_data.rst
    references_general/index.rst
    refpix/index.rst
    resample/index.rst
