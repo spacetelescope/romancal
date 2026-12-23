@@ -115,8 +115,9 @@ class RomanStep(Step):
 
         model.meta.calibration_software_version = importlib.metadata.version("romancal")
 
+        model.meta.cal_logs = list(self.log_records)
+
         if isinstance(model, ImageModel | MosaicModel):
-            model.meta.cal_logs = self.log_records
             populate_statistics(model)
 
         if len(reference_files_used) > 0:
