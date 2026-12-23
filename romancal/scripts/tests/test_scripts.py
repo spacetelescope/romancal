@@ -8,6 +8,8 @@ SCRIPTS = [
     "roman_set_telescope_pointing",
     "roman_v1_calculate",
     "verify_install_requires",
+    "roman_export_skyvals_parquet",
+    "roman_match_skyvals_parquet",
 ]
 
 

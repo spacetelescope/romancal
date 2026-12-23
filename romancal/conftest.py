@@ -304,6 +304,9 @@ def ignore_metadata_paths():
         "roman.meta.cal_logs",
         "roman.meta.date",
         "roman.meta.file_date",
+        # No longer written, but still present in the regression test truth files.
+        # Remove this entry once those files have been regenerated; see
+        # https://github.com/spacetelescope/romancal/issues/2646
         "roman.individual_image_cal_logs",
         "roman.meta.individual_image_meta",
     ]

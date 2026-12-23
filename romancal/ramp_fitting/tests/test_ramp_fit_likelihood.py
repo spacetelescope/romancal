@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+import roman_datamodels.datamodels as rdm
 from roman_datamodels.dqflags import group, pixel
 
 from romancal.ramp_fitting import RampFitStep
@@ -177,6 +178,24 @@ def test_jump_indices():
     assert {tuple(int(v) for v in row) for row in jidx} == expected
 
 
+@pytest.mark.parametrize("threshold, njump", [(4.5, 16), (1000.0, 0)])
+def test_rejection_threshold(threshold, njump):
+    """rejection_threshold reaches the likelihood jump detection."""
+    resultants = create_linear_ramp(n_resultants=20, nrows=20, ncols=20)
+    model, m_gain, m_rnoise, m_dark = make_data(resultants, 6, 0.01, False)
+    model.data[10:, 8:12, 8:12] += 300
+
+    m_image = RampFitStep.call(
+        model,
+        algorithm="likely",
+        override_gain=m_gain,
+        override_readnoise=m_rnoise,
+        rejection_threshold=threshold,
+    )
+
+    assert np.sum((m_image.dq & pixel.JUMP_DET) > 0) == njump
+
+
 def test_record_jumps_disabled():
     """record_jumps=False omits the jump_indices extension."""
     resultants = create_linear_ramp(n_resultants=20, nrows=20, ncols=20)
@@ -191,6 +210,26 @@ def test_record_jumps_disabled():
     )
 
     assert "jump_indices" not in m_image
+
+
+def test_save_results(tmp_path):
+    """RampFitStep with save_results=True writes a rampfit file with meta.wcs None.
+
+    The image schema requires meta.wcs, but assign_wcs only fills it in later.
+    """
+    model, m_gain, m_rnoise, m_dark = make_data(SIMPLE_RESULTANTS, 1, 0.01, False)
+    model.meta.filename = "test_uncal.asdf"
+
+    RampFitStep.call(
+        model,
+        override_gain=m_gain,
+        override_readnoise=m_rnoise,
+        save_results=True,
+        output_dir=str(tmp_path),
+    )
+
+    with rdm.open(tmp_path / "test_rampfit.asdf") as saved:
+        assert saved.meta.wcs is None
 
 
 def test_uniformweighting():

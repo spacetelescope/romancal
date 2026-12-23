@@ -31,7 +31,7 @@ dependencies = [
     "romanisim@git+https://github.com/spacetelescope/romanisim@main",
     "asdf>=4.1.0,<7",
     "crds>=13.2.7,<15",  # this version range should always match the one in sdp deps
-    "drizzle>=3.0.0,<3.1.0",
+    "drizzle>=3.0.0,<4",
     "gwcs>=1.0.1,<2",
     "stcal>=1.21.0,<2",
     "stpipe>=2,<3",
@@ -90,6 +90,8 @@ roman_set_telescope_pointing = "romancal.scripts.set_telescope_pointing:_main"
 roman_set_velocity_aberration = "romancal.scripts.set_velocity_aberration:_main"
 roman_static_preview = "romancal.scripts.static_preview:command"
 roman_v1_calculate = "romancal.scripts.v1_calculate:_main"
+roman_export_skyvals_parquet = "romancal.scripts.export_skyvals_parquet:main"
+roman_match_skyvals_parquet = "romancal.scripts.match_skyvals_parquet:main"
 skycell_asn = "romancal.associations.skycell_asn:_cli"
 multiband_asn = "romancal.associations.multiband_asn:_cli"
 

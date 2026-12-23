@@ -58,13 +58,6 @@ See the [`pytest` documentation](https://docs.pytest.org) for more instructions 
 > TEST_BIGDATA=https://bytesalad.stsci.edu/artifactory pytest --bigdata
 > ```
 
-> [!NOTE]
-> Additionally, some more tests are skipped by default because they take a long time.
-> These can be run by using the `--slow` flag with `pytest`:
-> ```shell
-> pytest --slow
-> ```
-
 > [!TIP]
 > You can control where test results are written by adding `--basetemp=<PATH>` to your `pytest` command.
 > `pytest` will wipe this directory clean for each test session, so make sure it is a scratch area.
@@ -99,14 +92,13 @@ Some of the more useful decorators include:
 2. `@pytest.mark.bigdata` (provided by `ci-watson`) to only run a test when the `--bigdata` flag is provided
 3. `@pytest.mark.parametrize` to run a test multiple times over a set (or sets) of parameters
 4. `@pytest.mark.skipif` to skip a test under certain conditions
-5. `@pytest.mark.slow` (provided by `ci-watson`) to only run a test when the `--slow` flag is provided
 6. `@pytest.mark.xfail` will make a test pass only if it fails (useful in certain circumstances)
 
 # Regression Tests
 
 Whereas unit tests focus on functionality on individual features with small datasets, regression tests in `romancal/regtest/` are focused mainly on large-scale functionality and thus require access to large datasets (see above):
 ```shell
-pytest --bigdata --slow romancal/regtest/
+pytest --bigdata romancal/regtest/
 ```
 
 Regression tests are run on STScI-provisioned runners from the [RegressionTests repository (currently viewable by STScI staff only)](https://github.com/spacetelescope/RegressionTests/actions/workflows/romancal.yml?query=event%3Aschedule). To run regression tests, read [the instructions](https://github.com/spacetelescope/RegressionTests/blob/main/docs/running_regression_tests.md).
