@@ -90,6 +90,10 @@ class RomanStep(Step):
         Hook that allows the Step to set metadata on the output model
         before save.
 
+        Among other metadata, this records ``meta.cal_logs`` from the step's
+        ``log_records`` on every product model (images, mosaics, source
+        catalogs, and segmentation maps).
+
         Parameters
         ----------
         model : roman_datamodels.datamodels.DataModel
@@ -115,8 +119,9 @@ class RomanStep(Step):
 
         model.meta.calibration_software_version = importlib.metadata.version("romancal")
 
+        model.meta.cal_logs = list(self.log_records)
+
         if isinstance(model, ImageModel | MosaicModel):
-            model.meta.cal_logs = self.log_records
             populate_statistics(model)
 
         if len(reference_files_used) > 0:

@@ -1,0 +1,2 @@
+Record ``meta.cal_logs`` on source-catalog and segmentation products
+(including multiband, forced, and time-domain), not only on images and mosaics.

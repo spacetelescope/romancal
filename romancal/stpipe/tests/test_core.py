@@ -4,7 +4,12 @@ import logging
 import numpy as np
 import pytest
 from astropy.time import Time
-from roman_datamodels.datamodels import FlatRefModel, ImageModel
+from roman_datamodels.datamodels import (
+    FlatRefModel,
+    ImageModel,
+    ImageSourceCatalogModel,
+    SegmentationMapModel,
+)
 from stpipe import crds_client
 
 import romancal
@@ -98,14 +103,17 @@ def test_get_reference_file_spectral(step_class, base_image):
         assert reference_model.meta.instrument.optical_element == "GRISM"
 
 
-def test_log_messages(tmp_path, base_image):
+@pytest.mark.parametrize(
+    "model_class", [ImageModel, ImageSourceCatalogModel, SegmentationMapModel]
+)
+def test_log_messages(model_class):
     LOGGER_NAME = "test_log_messages"
     logger = logging.getLogger(LOGGER_NAME)
 
     class LoggingStep(RomanStep):
         def process(self):
             logger.warning("Splines failed to reticulate")
-            return base_image()
+            return model_class.create_fake_data()
 
         @staticmethod
         def get_stpipe_loggers():
