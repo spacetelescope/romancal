@@ -6,7 +6,7 @@ from roman_datamodels.datamodels import ImageModel, RampModel, ScienceRawModel
 
 __all__ = ["update_model_version"]
 
-# Arrays whose schema datatype changed from float32 to float16 (B15+/schema 1.6+).
+# Arrays whose schema datatype changed from float32 to float16 (B21+/schema 1.6+).
 _IMAGE_FLOAT16_ARRAYS = ("err", "var_poisson", "var_rnoise", "var_flat")
 # Required ImageModel arrays introduced with the float16 change that cannot be
 # reconstructed from older files.
