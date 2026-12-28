@@ -1,0 +1,4 @@
+Migration now casts ImageModel uncertainty arrays to ``float16``, adds
+required ``chisq``/``dumo`` arrays, completes RampModel ``cal_step`` /
+``hga_move`` / ``wfi_acm_z_defocus_size``, and migration tests validate
+updated models.
