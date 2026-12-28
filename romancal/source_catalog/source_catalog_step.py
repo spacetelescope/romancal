@@ -532,6 +532,9 @@ class SourceCatalogStep(RomanStep):
         segmentation_model = segmentation_model_cls.create_minimal(
             {"meta": cat_model.meta}
         )
+        # create_minimal keeps only schema-defined meta keys, so copy the
+        # input WCS explicitly for segmentation products (L2 and L3).
+        segmentation_model.meta["wcs"] = model.meta.wcs
 
         return cat_model, segmentation_model
 

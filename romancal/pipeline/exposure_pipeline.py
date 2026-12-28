@@ -131,7 +131,8 @@ class ExposurePipeline(RomanPipeline):
         # Now that all the exposures are collated, run tweakreg
         self.tweakreg.run(lib)
 
-        # tweakreg was run, update catalog positions
+        # tweakreg was run: refresh catalog sky coordinates and segmentation WCS
+        # (source_catalog runs before tweakreg, so both still hold pre-tweakreg values)
         with lib:
             for model_index, model in enumerate(lib):
                 if model.meta.cal_step.tweakreg == "COMPLETE":
@@ -148,6 +149,9 @@ class ExposurePipeline(RomanPipeline):
                             model.meta.source_catalog.tweakreg_catalog_name = (
                                 catalog_filename
                             )
+                    segmentation = segmentations[model_index]
+                    if segmentation is not None:
+                        segmentation.meta["wcs"] = model.meta.wcs
                 lib.shelve(model)
 
         log.info("Roman exposure calibration pipeline ending...")

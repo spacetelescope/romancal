@@ -172,3 +172,58 @@ def test_all_saturated(fake_science_raw):
         np.testing.assert_array_equal(cal[array_name], 0)
     assert cat is None
     assert segm is None
+
+
+def test_elp_refreshes_segmentation_wcs_after_tweakreg(monkeypatch):
+    """
+    Purpose: after tweakreg completes, ELP copies the tweaked image WCS onto
+    the segmentation product (which was created before tweakreg).
+    """
+    pipeline = ExposurePipeline()
+    pipeline.prefetch_references = False
+    for step_name in pipeline.step_defs:
+        getattr(pipeline, step_name).skip = True
+    pipeline.source_catalog.skip = False
+    pipeline.tweakreg.skip = False
+
+    image = rdm.ImageModel.create_fake_data()
+    image.meta.filename = "test_cal.asdf"
+    image.meta.exposure.type = "WFI_IMAGE"
+    pre_wcs = image.meta.wcs
+
+    # Distinct WCS object representing the post-tweakreg solution.
+    post_wcs = rdm.ImageModel.create_fake_data().meta.wcs
+    assert post_wcs is not pre_wcs
+
+    catalog = rdm.ImageSourceCatalogModel.create_fake_data()
+    segmentation = rdm.SegmentationMapModel.create_fake_data()
+    segmentation.meta["wcs"] = pre_wcs
+
+    def _process_model(model):
+        return image, True
+
+    def _source_catalog_run(result):
+        return catalog, segmentation
+
+    def _tweakreg_run(lib):
+        with lib:
+            for model_index, model in enumerate(lib):
+                if "cal_step" not in model.meta:
+                    model.meta["cal_step"] = {}
+                model.meta.cal_step["tweakreg"] = "COMPLETE"
+                model.meta.wcs = post_wcs
+                lib.shelve(model, model_index)
+        return lib
+
+    monkeypatch.setattr(pipeline, "_process_model", _process_model)
+    monkeypatch.setattr(pipeline.source_catalog, "run", _source_catalog_run)
+    monkeypatch.setattr(pipeline.tweakreg, "run", _tweakreg_run)
+    monkeypatch.setattr(
+        pipeline.tweakreg,
+        "_update_catalog_coordinates",
+        lambda cat, wcs: cat,
+    )
+
+    _, _, out_segm = pipeline.run(image)
+    assert out_segm is segmentation
+    assert out_segm.meta.wcs is post_wcs
