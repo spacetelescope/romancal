@@ -90,6 +90,10 @@ class RomanStep(Step):
         Hook that allows the Step to set metadata on the output model
         before save.
 
+        Among other metadata, this records ``meta.cal_logs`` from the step's
+        ``log_records`` on every product model (images, mosaics, source
+        catalogs, and segmentation maps).
+
         Parameters
         ----------
         model : roman_datamodels.datamodels.DataModel
