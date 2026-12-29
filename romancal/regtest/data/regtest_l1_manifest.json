@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "description": "Role map for romancal regression-test L1 inputs (issue #2519 / RCAL-1468). Flight-derived roles download public MAST UNCAL ASDF products; specialty roles stay simulated until flight analogues exist.",
+  "artifactory_policy": "migrated",
+  "artifactory_policy_notes": "Store migrated L1 copies used by make_regtestdata.sh / bigdata tests. Record original MAST obs_id and product_filename here for provenance. Raw MAST bytes need not be retained in Artifactory.",
+  "mast": {
+    "obs_collection": "ROMAN",
+    "instrument_name": "WFI",
+    "product_subgroup": "UNCAL",
+    "calib_level": 1
+  },
+  "roles": {
+    "primary_imaging": {
+      "description": "Default ELP and most step-level imaging regtests (replaces simulated r0000101001001001001_0001_wfi01_f158).",
+      "source": "mast",
+      "status": "candidate",
+      "legacy_simulated_basename": "r0000101001001001001_0001_wfi01_f158",
+      "mast": {
+        "obs_id": "r0102405027001008001_0001_wfi01_f158",
+        "product_filename": "r0102405027001008001_0001_wfi01_f158_uncal.asdf"
+      },
+      "notes": "F158 WFI01 from a multi-exposure multi-SCA visit on MAST (public as of 2026-12)."
+    },
+    "second_exposure_imaging": {
+      "description": "Second overlapping imaging exposure for mosaic/resample associations (replaces …_0002_wfi01_f158).",
+      "source": "mast",
+      "status": "candidate",
+      "legacy_simulated_basename": "r0000101001001001001_0002_wfi01_f158",
+      "mast": {
+        "obs_id": "r0102405027001008001_0002_wfi01_f158",
+        "product_filename": "r0102405027001008001_0002_wfi01_f158_uncal.asdf"
+      },
+      "notes": "Same root visit as primary_imaging, exposure 0002, WFI01."
+    },
+    "second_exposure_other_sca": {
+      "description": "Different SCA for skycell / multi-detector coverage (replaces …_0002_wfi10_f158).",
+      "source": "mast",
+      "status": "candidate",
+      "legacy_simulated_basename": "r0000101001001001001_0002_wfi10_f158",
+      "mast": {
+        "obs_id": "r0102405027001008001_0002_wfi10_f158",
+        "product_filename": "r0102405027001008001_0002_wfi10_f158_uncal.asdf"
+      },
+      "notes": "Same visit/exposure as second_exposure_imaging, WFI10."
+    },
+    "filter_f129": {
+      "description": "Extra imaging filter for multiband catalog tests (replaces …_0005_wfi01_f129).",
+      "source": "mast",
+      "status": "candidate",
+      "legacy_simulated_basename": "r0000101001001001001_0005_wfi01_f129",
+      "mast": {
+        "obs_id": "r0102405027001011001_0001_wfi01_f129",
+        "product_filename": "r0102405027001011001_0001_wfi01_f129_uncal.asdf"
+      },
+      "notes": "Not the same visit as the F158 set; may need revisiting for skycell overlap when regenerating L3 multiband truths."
+    },
+    "filter_f184": {
+      "description": "Red imaging filter stand-in for multiband tests (legacy simulated used F213; F213 not present in public MAST L1s at inventory time).",
+      "source": "mast",
+      "status": "candidate",
+      "legacy_simulated_basename": "r0000101001001001001_0006_wfi01_f213",
+      "mast": {
+        "obs_id": "r0102405027001006001_0001_wfi01_f184",
+        "product_filename": "r0102405027001006001_0001_wfi01_f184_uncal.asdf"
+      },
+      "notes": "Filter substitution F213→F184. Confirm multiband ASN/product-name updates when wiring tests."
+    },
+    "primary_grism": {
+      "description": "Spectroscopic L1 for grism ELP/step tests (replaces pretend-spectral r0000201001001001001_0001_wfi01_grism).",
+      "source": "mast",
+      "status": "candidate",
+      "legacy_simulated_basename": "r0000201001001001001_0001_wfi01_grism",
+      "mast": {
+        "obs_id": "r0103601001001007001_0001_wfi01_grism",
+        "product_filename": "r0103601001001007001_0001_wfi01_grism_uncal.asdf"
+      },
+      "notes": "Real GRISM UNCAL from MAST (prefer over romanisim --pretend-spectral)."
+    },
+    "tweakreg_truth_parent": {
+      "description": "Parent uncal used by tweakreg DMS checks against asdf['romanisim']['wcs'] truth.",
+      "source": "simulated",
+      "status": "keep_simulated",
+      "legacy_simulated_basename": "r0000101001001001001_0001_wfi01_f158",
+      "notes": "Requires romanisim truth WCS; keep simulated (or dual-path) even after ELP switches to flight primary_imaging."
+    },
+    "truncated_ramp_imaging": {
+      "description": "Short/truncated ramp specialty input for ramp-fit regtests.",
+      "source": "simulated",
+      "status": "keep_simulated",
+      "legacy_simulated_basename": "r0000101001001001001_0003_wfi01_f158",
+      "notes": "No public truncated-ramp flight analogue identified; keep romanisim --truncate products."
+    },
+    "truncated_ramp_grism": {
+      "description": "Truncated spectroscopic ramp specialty input.",
+      "source": "simulated",
+      "status": "keep_simulated",
+      "legacy_simulated_basename": "r0000201001001001001_0003_wfi01_grism",
+      "notes": "Keep simulated until a short GRISM flight ramp is curated."
+    },
+    "sixteen_resultant_imaging": {
+      "description": "MA-table / 16-resultant imaging L1.",
+      "source": "simulated",
+      "status": "keep_simulated",
+      "legacy_simulated_basename": "r0000101001001001001_0004_wfi01_f158",
+      "notes": "Keep simulated until a matching flight MA-table exposure is selected and verified."
+    },
+    "sixteen_resultant_grism": {
+      "description": "MA-table / 16-resultant grism L1.",
+      "source": "simulated",
+      "status": "keep_simulated",
+      "legacy_simulated_basename": "r0000201001001001001_0004_wfi01_grism",
+      "notes": "Keep simulated until a matching flight product is selected."
+    },
+    "tvac_wfi01": {
+      "description": "Ground TVAC ELP coverage (already non-simulated).",
+      "source": "tvac",
+      "status": "keep_existing",
+      "legacy_simulated_basename": null,
+      "existing_artifactory_path": "WFI/image/TVAC2_NOMOPS_WFIFLA_20240419194120_WFI01_uncal.asdf",
+      "notes": "Leave make_regtestdata.sh / test_elp_tvac.py unchanged."
+    },
+    "tvac_wfi18_transient": {
+      "description": "Ground TVAC WFI18 transient step coverage.",
+      "source": "tvac",
+      "status": "keep_existing",
+      "legacy_simulated_basename": null,
+      "existing_artifactory_path": "WFI/image/TVAC2_NOMOPS_TTNOISE_20240418084515_WFI18_uncal.asdf",
+      "notes": "Leave make_regtestdata.sh / test_wfi18_transient.py unchanged."
+    }
+  }
+}

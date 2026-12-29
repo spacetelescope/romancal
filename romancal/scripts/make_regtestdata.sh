@@ -14,6 +14,13 @@
 
 # this script also downloads two files from artifactory for TVAC tests; these
 # do not come from romanisim.
+#
+# Flight-data path (issue #2519 / RCAL-1468):
+#   Use roman_fetch_regtest_l1s_from_mast to download/migrate public MAST UNCAL
+#   L1s described in romancal/regtest/data/regtest_l1_manifest.json, keep
+#   simulated L1s for keep_simulated roles (tweakreg truth, truncated ramps,
+#   specialty MA tables), then run this script on the combined uncal set.
+#   See docs/roman/regtest_flight_data.rst.
 
 if [ $# -eq 0 ]; then
     echo "Please provide an output directory as a command line argument"
