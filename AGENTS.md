@@ -6,6 +6,24 @@ Operating manual for coding agents that assist **human** contributors to
 Humans own commits, PRs, review replies, and merges. Agents draft and implement
 under supervision. Do not invent process that conflicts with the docs below.
 
+## Purpose (Phase 0 / discussion baseline)
+
+This file is the **v1 always-on baseline** for agent behavior in romancal. It is
+meant to start maintainer agreement on general and cross-repo rules (targeting
+build **B26** and related SCSB agent planning), not to ship specialist role
+agents yet.
+
+Keep it **short, human-curated, and non-inferable**. Prefer linking authoritative
+human docs over restating them. Delete any rule that would not change agent
+behavior if removed. Do not auto-generate bulk content into this file.
+
+**How to check that it helps (lightweight):** run a typical agent task with and
+without this file in context (e.g. a small step change that touches metadata or
+STCAL arrays) and confirm the agent (1) links existing docs instead of inventing
+process, (2) stops/asks on RAD/RDM/STCAL contract risks, and (3) runs targeted
+tests rather than full CI. Quantified evals can follow once Phase 0 content is
+agreed.
+
 ## Authoritative docs (read / link; do not duplicate)
 
 | Doc | Use for |
@@ -27,7 +45,7 @@ than papering over drift.
 - Python: `>=3.12,<3.15` (dev examples often use 3.13)
 - Important deps: `roman_datamodels`, `stcal`, `stpipe`, `romanisim`, `asdf`, `crds`, `gwcs`, Astropy/NumPy stack
 - Style enforcement: `pre-commit` + `ruff` (`.pre-commit-config.yaml`, `.ruff.toml`)
-- Tests: `pytest` (+ `ci-watson` markers)
+- Tests: `pytest` (unit by default; `@pytest.mark.bigdata` / `--bigdata` for large data)
 - Changelog: towncrier fragments in `changes/` (`towncrier.toml` → `CHANGES.rst`)
 - Platforms: Linux and macOS; native Windows unsupported (WSL only)
 
@@ -303,6 +321,8 @@ When finishing a task, tell the human:
 ## Maintainer notes (v1 scope)
 
 - **v1:** this single always-on file only. Specialist role files
-  (e.g. `.github/agents/*.agent.md`) come later if usage justifies them.
+  (e.g. `.github/agents/*.agent.md`) come later if usage justifies them (post–Phase 0).
 - Prefer short, human-curated, non-inferable rules. Link human docs instead of
   restating them. Remove any rule that would not change agent behavior if deleted.
+- When editing this file, keep signal high: concrete commands, boundaries, and
+  cross-repo stop-points beat long narrative restatements of `CONTRIBUTING.md`.
