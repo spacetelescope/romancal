@@ -240,7 +240,7 @@ def _make_fake_observations(
             "obsID": "1",
         }
     ]
-    local_paths = download_paths or ["/tmp/r_demo_uncal.asdf"]
+    local_paths = download_paths or ["r_demo_uncal.asdf"]
 
     class FakeObservations:
         @staticmethod
@@ -320,7 +320,7 @@ def test_resolve_mast_product_requires_ids():
         source="mast",
         status="candidate",
     )
-    with pytest.raises(ValueError, match="obs_id and/or mast.product_filename"):
+    with pytest.raises(ValueError, match=r"obs_id and/or mast\.product_filename"):
         m.resolve_mast_product(role)
 
 
