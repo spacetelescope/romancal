@@ -575,6 +575,10 @@ def test_multiband_source_injection_no_detections(
     assert "si_data" not in segm
     assert "si_detection_image" not in segm
 
+    # Failed injected-image detection must not reuse original detections.
+    assert len(result.source_injection_catalog) == 0
+    assert len(segm.recovered_sources) == 0
+
 
 @pytest.mark.parametrize("fit_psf", (True, False))
 @pytest.mark.parametrize(

@@ -256,6 +256,10 @@ Scripts
 ``multiband_catalog``
 ---------------------
 
+- Avoid reporting spurious recovered sources when source-injected
+  image detection fails. (`#2641
+  <https://github.com/spacetelescope/romancal/issues/2641>`_)
+
 - Added support for injecting sources onto NaN pixels. (`#2368
   <https://github.com/spacetelescope/romancal/issues/2368>`_)
 - Masked non-finite data, not just non-finite errors, when building the
