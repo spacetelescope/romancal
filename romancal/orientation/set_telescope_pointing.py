@@ -45,7 +45,7 @@ The following meta values are populated:
     - meta.velocity_aberration.ra_reference
     - meta.velocity_aberration.dec_reference
     - meta.velocity_aberration.scale_factor
-    - meta.wcsinfo.aperture_name": aperture_name,
+    - meta.wcsinfo.aperture_name: aperture_name
     - meta.wcsinfo.v2_ref
     - meta.wcsinfo.v3_ref
     - meta.wcsinfo.v3yangle

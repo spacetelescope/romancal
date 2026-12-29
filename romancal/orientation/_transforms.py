@@ -23,16 +23,12 @@ class TransformParameters:
 
     #: Detector aperture
     aperture: str | None = None
-    #: FGS Boresite Adjustment Matrix (BAM) reference file path
-    bam_ref: str | Path | None = None
     #: Parameters needed for CRDS queries
     crds_pars: dict | None = None
     #: Default quaternion to use if engineering is not available.
     default_quaternion: tuple | None = None
     #: The distortion reference which defines the V1 to detector transformation for the observed aperture.
     distortion_ref: str | Path | None = None
-    #: The distortion reference which defines the V1 to detector transformation for the target aperture.
-    distortion_target_ref: str | Path | None = None
     #: Observation end time
     obsend: float | None = None
     #: Observation start time
@@ -44,6 +40,8 @@ class TransformParameters:
     reduce_func: Callable | None = None
     #: Engineering database information
     service_kwargs: dict | None = None
+    #: SIAF reference path
+    siaf_ref: str | Path | None = None
     #: Target aperture
     target_aperture: str | None = None
     #: If telemetry cannot be determined, use existing information in the observation's header.
