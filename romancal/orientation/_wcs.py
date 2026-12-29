@@ -92,13 +92,9 @@ def calc_wcs(t_pars: tlib.TransformParameters):
 
     """
     # 0. LOAD REFERENCE FILES
-    with asdf.open(t_pars.bam_ref) as af_bam:
-        q_bam = [float(x) for x in af_bam["roman"]["bam_quaternion"]]
-
-    sca_info = extract_sca_wcs_params(t_pars.distortion_ref)
-    aperture_name = t_pars.aperture
-    if aperture_name is None:
-        aperture_name = f"{sca_info['detector']}_FULL"
+    aperture = t_pars.aperture.upper()
+    with asdf.open(t_pars.siaf_ref) as af_siaf:
+        siaf = af_siaf["roman"]["apertures"]
 
     # Check that observatory velocity is "reasonable" for a given definition of reasonable.
     velocity = np.array(t_pars.velocity)
@@ -129,13 +125,10 @@ def calc_wcs(t_pars: tlib.TransformParameters):
     )
 
     # 3. GLOBAL TARGET POINTING (DYNAMIC APERTURE RESOLUTION)
-    if t_pars.target_aperture.upper() == "WFI_CEN":
-        tgt_ya_deg, tgt_v2_ref, tgt_v3_ref = get_angles_from_quaternion(q_bam)
-    else:
-        tgt_sca_info = extract_sca_wcs_params(t_pars.distortion_target_ref)
-        tgt_v2_ref = tgt_sca_info["v2_ref"]
-        tgt_v3_ref = tgt_sca_info["v3_ref"]
-        tgt_ya_deg = tgt_sca_info["v3yangle"]
+    target_aperture = t_pars.target_aperture.upper()
+    tgt_v2_ref = siaf[target_aperture]["v2"]
+    tgt_v3_ref = siaf[target_aperture]["v3"]
+    tgt_ya_deg = siaf[target_aperture]["v3yangle"]
 
     tgt_true_ra, tgt_true_dec, true_roll_target, tgt_true_coord = true_point_and_roll(
         tgt_v2_ref, tgt_v3_ref, app_v2v3_frame, velocity
@@ -153,10 +146,18 @@ def calc_wcs(t_pars: tlib.TransformParameters):
 
     # 4. SCA-SPECIFIC WCS PROJECTIONS VIA DISTORTION REFERENCE FILE
     true_ra_ref, true_dec_ref, true_roll_ref, _ = true_point_and_roll(
-        sca_info["v2_ref"], sca_info["v3_ref"], app_v2v3_frame, velocity
+        siaf[aperture]["v2"], siaf[aperture]["v3"], app_v2v3_frame, velocity
     )
 
-    corners_coord = true_point(sca_info["corners_v2"], sca_info["corners_v3"])
+    # Currently the corners are for the actual detectors and
+    # hence hard-coded to science detector size.
+    corners_x_0idx = np.array([-0.5, 4087.5, 4087.5, -0.5])
+    corners_y_0idx = np.array([-0.5, -0.5, 4087.5, 4087.5])
+    with rdm.open(t_pars.distortion_ref) as dm:
+        corners_v2, corners_v3 = dm.coordinate_distortion_transform(
+            corners_x_0idx, corners_y_0idx
+        )
+    corners_coord = true_point(corners_v2, corners_v3)
 
     polygon_str = " ".join(
         [
@@ -169,7 +170,6 @@ def calc_wcs(t_pars: tlib.TransformParameters):
     wcs_meta = {
         "pointing": {
             "quaternion": [float(x) for x in t_pars.pointing.q],
-            "bam_quaternion": q_bam,
             "ra_v1": true_ra_v1,
             "dec_v1": true_dec_v1,
             "pa_v3": true_pa_v3,
@@ -183,11 +183,11 @@ def calc_wcs(t_pars: tlib.TransformParameters):
             "scale_factor": global_scale_factor,
         },
         "wcsinfo": {
-            "aperture_name": aperture_name,
-            "v2_ref": sca_info["v2_ref"],
-            "v3_ref": sca_info["v3_ref"],
-            "v3yangle": sca_info["v3yangle"],
-            "vparity": sca_info["vparity"],
+            "aperture_name": aperture,
+            "v2_ref": siaf[aperture]["v2"],
+            "v3_ref": siaf[aperture]["v3"],
+            "v3yangle": siaf[aperture]["v3yangle"],
+            "vparity": siaf[aperture]["vparity"],
             "ra_ref": true_ra_ref,
             "dec_ref": true_dec_ref,
             "roll_ref": true_roll_ref,

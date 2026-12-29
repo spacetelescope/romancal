@@ -42,13 +42,6 @@ def _main():
         help="Perform all actions but do not save the results",
     )
     parser.add_argument(
-        "--override-bam",
-        dest="bam_ref",
-        type=str,
-        default=None,
-        help="Use specified file instead of retrieving the BAM reference from CRDS",
-    )
-    parser.add_argument(
         "--override-distortion",
         dest="distortion_ref",
         type=str,
@@ -56,11 +49,11 @@ def _main():
         help="Use specified file instead of retrieving the DISTORTION reference from CRDS",
     )
     parser.add_argument(
-        "--override-target-distortion",
-        dest="distortion_target_ref",
+        "--override-siaf",
+        dest="siaf_ref",
         type=str,
         default=None,
-        help="Use specified file instead of retrieving the DISTORTION reference for the target aperture from CRDS",
+        help="Use specified file instead of retrieving the SIAF reference from CRDS",
     )
     parser.add_argument(
         "-q",
@@ -214,11 +207,10 @@ def _main():
                 dry_run=args.dry_run,
                 # all keyword arguments below are defined in
                 # set_telescope_pointing.TransformParameters
-                bam_ref=args.bam_ref,
                 default_quaternion=args.default_quaternion,
                 distortion_ref=args.distortion_ref,
-                distortion_target_ref=args.distortion_target_ref,
                 service_kwargs=service_kwargs,
+                siaf_ref=args.siaf_ref,
                 use_existing_meta=args.use_existing_meta,
                 tolerance=args.tolerance,
             )

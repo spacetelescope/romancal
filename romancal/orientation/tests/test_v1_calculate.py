@@ -38,8 +38,8 @@ def test_from_models_mast(tmp_path):
     try:
         v1_table = v1c.v1_calculate_from_models(
             [model],
-            bam_ref=DATA_PATH / "roman_wfi_bam_0007.asdf",
             distortion_ref=DATA_PATH / "roman_wfi_distortion_0078.asdf",
+            siaf_ref=DATA_PATH / "roman_wfi_siaf_sample.asdf",
             reduce_func=plib.all_pointings,
         )
     except (RuntimeError, ValueError) as exception:
@@ -64,9 +64,9 @@ def test_over_time_mast(tmp_path):
         v1_table = v1c.v1_calculate_over_time(
             tstp.STARTTIME,
             tstp.ENDTIME,
-            bam_ref=DATA_PATH / "roman_wfi_bam_0007.asdf",
             distortion_ref=DATA_PATH / "roman_wfi_distortion_0078.asdf",
             reduce_func=plib.all_pointings,
+            siaf_ref=DATA_PATH / "roman_wfi_siaf_sample.asdf",
         )
     except (RuntimeError, ValueError) as exception:
         pytest.skip(
