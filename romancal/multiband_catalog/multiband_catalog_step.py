@@ -157,12 +157,19 @@ class MultibandCatalogStep(RomanStep):
                 )
             )
 
-            # Match sources
-            recovered_sources = match_recovered_sources(
-                cat_model.source_catalog, si_cat, si_cat_model.source_catalog
-            )
+            # Match sources only if detection of the injected images succeeded.
+            if si_msg is None:
+                recovered_sources = match_recovered_sources(
+                    cat_model.source_catalog,
+                    si_cat,
+                    si_cat_model.source_catalog,
+                )
+            else:
+                log.error(si_msg)
+                si_cat_model.source_catalog = si_cat_model.create_empty_catalog()
+                recovered_sources = si_cat_model.create_empty_catalog()
 
-            # Put the source injected multiband catalog in the model
+            # Put the source-injected multiband catalog in the model
             cat_model.source_injection_catalog = si_cat_model.source_catalog
             segmentation_model["injected_sources"] = si_cat
             segmentation_model["recovered_sources"] = recovered_sources
