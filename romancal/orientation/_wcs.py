@@ -154,7 +154,9 @@ def calc_wcs(t_pars: tlib.TransformParameters):
     corners_x_0idx = np.array([-0.5, 4087.5, 4087.5, -0.5])
     corners_y_0idx = np.array([-0.5, -0.5, 4087.5, 4087.5])
     with rdm.open(t_pars.distortion_ref) as dm:
-        corners_v2, corners_v3 = dm.coordinate_distortion_transform(corners_x_0idx, corners_y_0idx)
+        corners_v2, corners_v3 = dm.coordinate_distortion_transform(
+            corners_x_0idx, corners_y_0idx
+        )
     corners_coord = true_point(corners_v2, corners_v3)
 
     polygon_str = " ".join(

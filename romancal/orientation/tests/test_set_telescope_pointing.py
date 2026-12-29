@@ -55,7 +55,7 @@ TRANSFORM_KWARGS = {
             ]
         ),
     ),
-    'siaf_ref': DATA_PATH / 'roman_wfi_siaf_sample.asdf',
+    "siaf_ref": DATA_PATH / "roman_wfi_siaf_sample.asdf",
     "target_aperture": "WFI_CEN",
     "velocity": (0.35121860071119626, 27.235876615565928, 11.79987217049065),
 }
@@ -140,48 +140,48 @@ def test_change_base_url_fail():
     [
         # All references pulled from CRDS.
         (
-            {"distortion_ref": None, 'siaf_ref': None},
+            {"distortion_ref": None, "siaf_ref": None},
             "WFI01",
             "WFI_CEN",
             {
                 "distortion_ref": "roman",
-                'siaf_ref': 'roman',
+                "siaf_ref": "roman",
             },
         ),
         # Overrides.
         (
             {
                 "distortion_ref": "dist_local",
-                'siaf_ref': 'siaf_local',
+                "siaf_ref": "siaf_local",
             },
             "WFI01",
             "WFI_CEN",
-            {"distortion_ref": "dist", 'siaf_ref': 'siaf'},
+            {"distortion_ref": "dist", "siaf_ref": "siaf"},
         ),
         # Different target aperture.
         (
             {
                 "distortion_ref": "dist_local",
-                'siaf_ref': 'siaf_local',
+                "siaf_ref": "siaf_local",
             },
             "WFI01",
             "WFI18_FULL",
             {
                 "distortion_ref": "dist",
-                'siaf_ref': 'siaf',
+                "siaf_ref": "siaf",
             },
         ),
         # Different target aperture with override.
         (
             {
                 "distortion_ref": "dist_local",
-                'siaf_ref': 'siaf_local',
+                "siaf_ref": "siaf_local",
             },
             "WFI01",
             "WFI18_FULL",
             {
                 "distortion_ref": "dist",
-                'siaf_ref': 'siaf',
+                "siaf_ref": "siaf",
             },
         ),
     ],
