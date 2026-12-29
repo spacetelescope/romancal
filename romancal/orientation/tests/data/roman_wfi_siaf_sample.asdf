@@ -1,0 +1,53 @@
+#ASDF 1.0.0
+#ASDF_STANDARD 1.6.0
+%YAML 1.1
+%TAG ! tag:stsci.edu:asdf/
+--- !core/asdf-1.1.0
+asdf_library: !core/software-1.0.0 {author: The ASDF Developers, homepage: 'http://github.com/asdf-format/asdf',
+  name: asdf, version: 6.0.0}
+history:
+  extensions:
+  - !core/extension_metadata-1.0.0
+    extension_class: asdf.extension._manifest.ManifestExtension
+    extension_uri: asdf://asdf-format.org/core/extensions/core-1.6.0
+    manifest_software: !core/software-1.0.0 {name: asdf_standard, version: 1.5.0}
+    software: !core/software-1.0.0 {name: asdf, version: 6.0.0}
+  - !core/extension_metadata-1.0.0
+    extension_class: asdf.extension._manifest.ManifestExtension
+    extension_uri: asdf://asdf-format.org/astronomy/extensions/astronomy-1.2.0
+    manifest_software: !core/software-1.0.0 {name: asdf_standard, version: 1.5.0}
+    software: !core/software-1.0.0 {name: asdf-astropy, version: 0.12.0}
+roman:
+  apertures:
+    CGI_CEN: {v2: -1104.214, v3: -840.945, v3yangle: -30.13967, vparity: -1}
+    WFI01_FULL: {v2: 1454.084, v3: -1163.304, v3yangle: -59.99961, vparity: -1}
+    WFI02_FULL: {v2: 1910.388, v3: -1425.174, v3yangle: -60.1114, vparity: -1}
+    WFI03_FULL: {v2: 2318.378, v3: -1659.325, v3yangle: -60.04205, vparity: -1}
+    WFI04_FULL: {v2: 1127.659, v3: -1538.267, v3yangle: -59.99756, vparity: -1}
+    WFI05_FULL: {v2: 1584.537, v3: -1800.936, v3yangle: -59.93223, vparity: -1}
+    WFI06_FULL: {v2: 1991.214, v3: -2034.215, v3yangle: -60.01529, vparity: -1}
+    WFI07_FULL: {v2: 0.1233, v3: -1842.718, v3yangle: -59.97482, vparity: -1}
+    WFI08_FULL: {v2: 1138.801, v3: -2107.095, v3yangle: -60.11014, vparity: -1}
+    WFI09_FULL: {v2: 1540.746, v3: -2342.362, v3yangle: -60.06308, vparity: -1}
+    WFI10_FULL: {v2: 1698.086, v3: -739.871, v3yangle: -60.11723, vparity: -1}
+    WFI11_FULL: {v2: 2153.43, v3: -1001.268, v3yangle: -60.09701, vparity: -1}
+    WFI12_FULL: {v2: 2561.322, v3: -1235.917, v3yangle: -60.06844, vparity: -1}
+    WFI13_FULL: {v2: 1856.646, v3: -267.636, v3yangle: -60.01083, vparity: -1}
+    WFI14_FULL: {v2: 2312.553, v3: -530.054, v3yangle: -60.16131, vparity: -1}
+    WFI15_FULL: {v2: 2719.63, v3: -764.072, v3yangle: -60.05862, vparity: -1}
+    WFI16_FULL: {v2: 1893.678, v3: 271.807, v3yangle: -59.96434, vparity: -1}
+    WFI17_FULL: {v2: 2353.077, v3: 9.573, v3yangle: -60.12887, vparity: -1}
+    WFI18_FULL: {v2: 2758.354, v3: -219.637, v3yangle: -59.9376, vparity: -1}
+    WFI_CEN: {v2: 1686.548, v3: -1014.664, v3yangle: -60.14113, vparity: -1}
+  meta:
+    author: Richard G. Cosentino
+    description: Science Instrument Aperture File (SIAF) reference file containing
+      the V2/V3 reference positions, parity, and V3 to ideal Y angle of the Roman
+      WFI and CGI apertures.
+    instrument: {detector: NOT_CONFIGURED, name: WFI}
+    origin: STSCI/SOC
+    pedigree: GROUND
+    reftype: SIAF
+    telescope: ROMAN
+    useafter: !time/time-1.4.0 2026-09-01T00:00:00.000
+...

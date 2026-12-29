@@ -126,8 +126,8 @@ def calc_wcs(t_pars: tlib.TransformParameters):
 
     # 3. GLOBAL TARGET POINTING (DYNAMIC APERTURE RESOLUTION)
     target_aperture = t_pars.target_aperture.upper()
-    tgt_v2_ref = siaf[target_aperture]["v2_ref"]
-    tgt_v3_ref = siaf[target_aperture]["v3_ref"]
+    tgt_v2_ref = siaf[target_aperture]["v2"]
+    tgt_v3_ref = siaf[target_aperture]["v3"]
     tgt_ya_deg = siaf[target_aperture]["v3yangle"]
 
     tgt_true_ra, tgt_true_dec, true_roll_target, tgt_true_coord = true_point_and_roll(
@@ -146,7 +146,7 @@ def calc_wcs(t_pars: tlib.TransformParameters):
 
     # 4. SCA-SPECIFIC WCS PROJECTIONS VIA DISTORTION REFERENCE FILE
     true_ra_ref, true_dec_ref, true_roll_ref, _ = true_point_and_roll(
-        siaf[aperture]["v2_ref"], siaf[aperture]["v3_ref"], app_v2v3_frame, velocity
+        siaf[aperture]["v2"], siaf[aperture]["v3"], app_v2v3_frame, velocity
     )
 
     # Currently the corners are for the actual detectors and
@@ -154,7 +154,7 @@ def calc_wcs(t_pars: tlib.TransformParameters):
     corners_x_0idx = np.array([-0.5, 4087.5, 4087.5, -0.5])
     corners_y_0idx = np.array([-0.5, -0.5, 4087.5, 4087.5])
     with rdm.open(t_pars.distortion_ref) as dm:
-        corners_v2, corners_v3 = dm.coordinate_distoartion_transform(corners_x_0idx, corners_y_0idx)
+        corners_v2, corners_v3 = dm.coordinate_distortion_transform(corners_x_0idx, corners_y_0idx)
     corners_coord = true_point(corners_v2, corners_v3)
 
     polygon_str = " ".join(
@@ -182,8 +182,8 @@ def calc_wcs(t_pars: tlib.TransformParameters):
         },
         "wcsinfo": {
             "aperture_name": aperture,
-            "v2_ref": siaf[aperture]["v2_ref"],
-            "v3_ref": siaf[aperture]["v3_ref"],
+            "v2_ref": siaf[aperture]["v2"],
+            "v3_ref": siaf[aperture]["v3"],
             "v3yangle": siaf[aperture]["v3yangle"],
             "vparity": siaf[aperture]["vparity"],
             "ra_ref": true_ra_ref,

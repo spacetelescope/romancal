@@ -43,7 +43,6 @@ TARG_DEC = 66.0
 # in the truth file `data/transforms.asdf` and the resulting WCS results in `data/wcs.asdf`
 TRANSFORM_KWARGS = {
     "aperture": "WFI01_FULL",
-    "bam_ref": DATA_PATH / "roman_wfi_bam_0007.asdf",
     "distortion_ref": DATA_PATH / "roman_wfi_distortion_0078.asdf",
     "pointing": plib.Pointing(
         obstime=Time(1790057901.121, format="unix"),
@@ -56,6 +55,7 @@ TRANSFORM_KWARGS = {
             ]
         ),
     ),
+    'siaf_ref': DATA_PATH / 'roman_wfi_siaf_sample.asdf',
     "target_aperture": "WFI_CEN",
     "velocity": (0.35121860071119626, 27.235876615565928, 11.79987217049065),
 }
@@ -138,56 +138,50 @@ def test_change_base_url_fail():
 @pytest.mark.parametrize(
     "override, detector, target_aperture, partial_result",
     [
-        # All references pulled from CRDS with nothing for WFI_CEN target.
+        # All references pulled from CRDS.
         (
-            {"bam_ref": None, "distortion_ref": None, "distortion_target_ref": None},
+            {"distortion_ref": None, 'siaf_ref': None},
             "WFI01",
             "WFI_CEN",
             {
-                "bam_ref": "roman",
                 "distortion_ref": "roman",
-                "distortion_target_ref": "A",
+                'siaf_ref': 'roman',
             },
         ),
         # Overrides.
         (
             {
-                "bam_ref": "bam_local",
                 "distortion_ref": "dist_local",
-                "distortion_target_ref": "targ_local",
+                'siaf_ref': 'siaf_local',
             },
             "WFI01",
             "WFI_CEN",
-            {"bam_ref": "bam", "distortion_ref": "dist", "distortion_target_ref": "A"},
+            {"distortion_ref": "dist", 'siaf_ref': 'siaf'},
         ),
         # Different target aperture.
         (
             {
-                "bam_ref": "bam_local",
                 "distortion_ref": "dist_local",
-                "distortion_target_ref": None,
+                'siaf_ref': 'siaf_local',
             },
             "WFI01",
             "WFI18_FULL",
             {
-                "bam_ref": "bam",
                 "distortion_ref": "dist",
-                "distortion_target_ref": "roman",
+                'siaf_ref': 'siaf',
             },
         ),
         # Different target aperture with override.
         (
             {
-                "bam_ref": "bam_local",
                 "distortion_ref": "dist_local",
-                "distortion_target_ref": "targ_local",
+                'siaf_ref': 'siaf_local',
             },
             "WFI01",
             "WFI18_FULL",
             {
-                "bam_ref": "bam",
                 "distortion_ref": "dist",
-                "distortion_target_ref": "targ",
+                'siaf_ref': 'siaf',
             },
         ),
     ],
@@ -357,22 +351,12 @@ def test_strict_pointing(science_raw_model, tmp_path):
                 0.13858612769623332,
             ],
         ),
-        (
-            "meta.pointing.bam_quaternion",
-            [
-                -0.18541749359303772,
-                0.6841636922799866,
-                -0.17893482160935997,
-                0.6822922576514541,
-            ],
-        ),
-        ("meta.ref_file.bam", "roman_wfi_bam_0007.asdf"),
         ("meta.ref_file.distortion", "roman_wfi_distortion_0078.asdf"),
         ("meta.wcsinfo.aperture_name", "WFI01_FULL"),
         ("meta.wcsinfo.v2_ref", 1454.084),
         ("meta.wcsinfo.v3_ref", -1163.304),
         ("meta.wcsinfo.vparity", -1),
-        ("meta.wcsinfo.v3yangle", -60.17427689758176),
+        ("meta.wcsinfo.v3yangle", -59.99961),
         ("meta.wcsinfo.ra_ref", 80.62520113957764),
         ("meta.wcsinfo.dec_ref", -69.41891635642607),
         ("meta.wcsinfo.roll_ref", 97.47628097051559),
@@ -401,7 +385,7 @@ def test_update_meta(attr, expected, updated_model):
 @pytest.mark.parametrize(
     "attr, expected",
     [
-        ("meta.pointing.pa_aperture", 37.30200408128876),
+        ("meta.pointing.pa_aperture", 37.47667097887052),
         ("meta.pointing.pointing_engineering_source", "CALCULATED"),
         ("meta.pointing.ra_v1", 81.66863020974597),
         ("meta.pointing.dec_v1", -69.0573057944676),
@@ -418,23 +402,12 @@ def test_update_meta(attr, expected, updated_model):
                 0.13858612769623332,
             ],
         ),
-        (
-            "meta.pointing.bam_quaternion",
-            [
-                -0.18541749359303772,
-                0.6841636922799866,
-                -0.17893482160935997,
-                0.6822922576514541,
-            ],
-        ),
-        ("meta.ref_file.bam", "roman_wfi_bam_0007.asdf"),
         ("meta.ref_file.distortion", "roman_wfi_distortion_0078.asdf"),
-        ("meta.ref_file.distortion_target", "roman_wfi_distortion_0078.asdf"),
         ("meta.wcsinfo.aperture_name", "WFI01_FULL"),
         ("meta.wcsinfo.v2_ref", 1454.084),
         ("meta.wcsinfo.v3_ref", -1163.304),
         ("meta.wcsinfo.vparity", -1),
-        ("meta.wcsinfo.v3yangle", -60.17427689758176),
+        ("meta.wcsinfo.v3yangle", -59.99961),
         ("meta.wcsinfo.ra_ref", 80.62520114541624),
         ("meta.wcsinfo.dec_ref", -69.41891634169306),
         ("meta.wcsinfo.roll_ref", 97.47628097887052),
@@ -491,9 +464,6 @@ def calc_wcs_difftarget(tmp_path_factory):
 
     """
     transform_kwargs = TRANSFORM_KWARGS.copy()
-    transform_kwargs["distortion_target_ref"] = (
-        DATA_PATH / "roman_wfi_distortion_0078.asdf"
-    )
     t_pars = _make_t_pars(**transform_kwargs)
     t_pars.target_aperture = "WFI01_FULL"
 
